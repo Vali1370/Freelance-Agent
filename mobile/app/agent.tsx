@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import { supabase } from "@/lib/supabase";
 
@@ -16,7 +16,10 @@ type Run = {
     estimateNote: string;
     steps: { title: string; description: string }[];
   };
+  artifacts?: { id: string; artifact_type: "text" | "image"; file_name: string; mime_type: string }[];
 };
+
+type ArtifactDetail = { content?: string; downloadUrl?: string; fileName: string };
 
 export default function AgentScreen() {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -25,6 +28,7 @@ export default function AgentScreen() {
   const [busy, setBusy] = useState(true);
   const [working, setWorking] = useState("");
   const [message, setMessage] = useState("");
+  const [artifactDetails, setArtifactDetails] = useState<Record<string, ArtifactDetail>>({});
 
   const getAuth = useCallback(async () => {
     const { data, error } = await supabase.auth.getSession();
@@ -105,6 +109,43 @@ export default function AgentScreen() {
     }
   }
 
+  async function execute(id: string) {
+    setWorking(id);
+    setMessage("");
+    try {
+      const { token } = await getAuth();
+      const response = await fetch(`${apiBase}/api/agent/runs/${id}/execute`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || body.error || "اجرای پروژه ناموفق بود.");
+      setMessage(body.message || "خروجی برای بازبینی آماده شد.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "اجرای پروژه ناموفق بود.");
+    } finally {
+      setWorking("");
+    }
+  }
+
+  async function viewArtifact(id: string) {
+    try {
+      const { token } = await getAuth();
+      const response = await fetch(`${apiBase}/api/agent/artifacts/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || body.error || "دریافت فایل ناموفق بود.");
+      const artifact = body.artifact as ArtifactDetail;
+      setArtifactDetails((current) => ({ ...current, [id]: artifact }));
+      if (artifact.downloadUrl) await Linking.openURL(artifact.downloadUrl);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "دریافت فایل ناموفق بود.");
+    }
+  }
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <Pressable onPress={() => router.back()}><Text style={styles.back}>← بازگشت</Text></Pressable>
@@ -137,7 +178,7 @@ export default function AgentScreen() {
       {runs.map((run) => (
         <View key={run.id} style={styles.card}>
           <Text style={styles.jobTitle}>{run.job_title}</Text>
-          <Text style={styles.score}>{run.status === "approved" ? "تأیید شده" : "پیش‌نویس"} · {run.estimated_hours_min} تا {run.estimated_hours_max} ساعت</Text>
+          <Text style={styles.score}>{run.status === "approved" ? "تأیید شده" : run.status === "review" ? "در انتظار بازبینی" : run.status === "running" ? "در حال اجرا" : run.status === "failed" ? "ناموفق" : "پیش‌نویس"} · {run.estimated_hours_min} تا {run.estimated_hours_max} ساعت</Text>
           <Text style={styles.muted}>{run.plan?.estimateNote}</Text>
           {(run.plan?.steps ?? []).map((step, index) => (
             <Text key={index} style={styles.step}>{index + 1}. {step.title} — {step.description}</Text>
@@ -147,6 +188,21 @@ export default function AgentScreen() {
               <Text style={styles.actionText}>{working === run.id ? "در حال ثبت..." : "تأیید برنامه"}</Text>
             </Pressable>
           )}
+          {run.status === "approved" && (
+            <Pressable style={styles.action} disabled={!!working} onPress={() => void execute(run.id)}>
+              <Text style={styles.actionText}>{working === run.id ? "در حال تولید..." : "شروع اجرای اولیه"}</Text>
+            </Pressable>
+          )}
+          {(run.artifacts ?? []).map((artifact) => (
+            <View key={artifact.id} style={styles.artifact}>
+              <Pressable onPress={() => void viewArtifact(artifact.id)}>
+                <Text style={styles.actionText}>مشاهده خروجی: {artifact.file_name}</Text>
+              </Pressable>
+              {!!artifactDetails[artifact.id]?.content && (
+                <Text selectable style={styles.artifactText}>{artifactDetails[artifact.id].content}</Text>
+              )}
+            </View>
+          ))}
         </View>
       ))}
       {!busy && runs.length === 0 && <Text style={styles.muted}>هنوز برنامه‌ای ساخته نشده است.</Text>}
@@ -172,4 +228,6 @@ const styles = StyleSheet.create({
   action: { alignSelf: "flex-end", backgroundColor: "#70d6b2", paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10 },
   actionText: { color: "#092018", fontWeight: "900" },
   footer: { color: "#8290a8", fontSize: 11, textAlign: "center", lineHeight: 20, marginVertical: 12 },
+  artifact: { backgroundColor: "#0b1020", borderRadius: 10, padding: 10, gap: 8 },
+  artifactText: { color: "#d4dbea", textAlign: "right", lineHeight: 22 },
 });
