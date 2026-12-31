@@ -139,8 +139,7 @@ export default function HomeScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.brand}>FREELANCE AGENT</Text>
-        <Text style={styles.hero}>فرصت‌های کاری،{ "
-" }هوشمندانه‌تر.</Text>
+        <Text style={styles.hero}>فرصت‌های کاری،{"\n"}هوشمندانه‌تر.</Text>
         <Text style={styles.muted}>یک حساب مشترک برای موبایل و کامپیوتر</Text>
         <Pressable style={styles.primary} onPress={() => router.push("/login")}>
           <Text style={styles.primaryText}>ورود به حساب</Text>
