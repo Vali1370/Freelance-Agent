@@ -16,6 +16,7 @@ The app expects PostgreSQL 16 or newer.
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/004_create_notifications.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/005_create_project_runs.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/006_create_project_run_artifacts.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/007_add_video_generation.sql
    ```
 
 The application does not run migrations automatically. Run them as a controlled
@@ -42,4 +43,4 @@ The execution API is opt-in and requires server-side configuration:
 
 Text deliverables are stored in PostgreSQL. Image files are uploaded to the private bucket and served through short-lived signed URLs after the authenticated API verifies ownership. Do not make the bucket public.
 
-The first execution adapters support text drafts (writing, translation, programming notes) and image/graphic generation. Video generation is not connected yet. Translation only works when source text is included in the approved scope or listing; otherwise the model should request the missing source text. Programming output is a draft and is never executed, tested, or committed by the agent.
+The execution adapters support text drafts (writing, translation, programming notes), image/graphic generation, and asynchronous video generation. Video tasks use the fal queue and are copied into the same private Supabase Storage bucket before they appear as reviewable artifacts. Set `FAL_KEY` only as a server secret. Apply migration `007_add_video_generation.sql` to add provider request tracking and the video artifact type. The current video adapter uses the LTX 2.3 Fast text-to-video endpoint with a fixed six-second, 1080p output. Provider charges apply when a generation is submitted; rates can change. Do not expose `FAL_KEY` to the browser or Android app. Translation only works when source text is included in the approved scope or listing; otherwise the model should request the missing source text. Programming output is a draft and is never executed, tested, or committed by the agent.
