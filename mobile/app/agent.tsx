@@ -194,7 +194,8 @@ export default function AgentScreen() {
         <Text style={styles.section}>وضعیت ابزارهای تولید</Text>
         <Text style={styles.muted}>متن و کدنویسی: {capabilities?.text.configured ? "تنظیم شده" : "نیازمند کلید سرور"}</Text>
         <Text style={styles.muted}>تصویر و گرافیک: {capabilities?.image.configured ? "تنظیم شده" : "نیازمند کلید و ذخیره‌سازی خصوصی"}</Text>
-        <Text style={styles.muted}>ویدئو: {capabilities?.video.configured ? "سرویس صف‌دار آماده است" : "نیازمند کلید FAL و ذخیره‌سازی خصوصی"}</Text>\n        <Text style={styles.muted}>تولید ویدئوی آزمایشی: ۶ ثانیه با کیفیت 1080p؛ با شروع تولید، هزینه سرویس خارجی ایجاد می‌شود.</Text>
+        <Text style={styles.muted}>ویدئو: {capabilities?.video.configured ? "سرویس صف‌دار آماده است" : "نیازمند کلید FAL و ذخیره‌سازی خصوصی"}</Text>
+        <Text style={styles.muted}>تولید ویدئوی آزمایشی: ۶ ثانیه با کیفیت 1080p؛ با شروع تولید، هزینه سرویس خارجی ایجاد می‌شود.</Text>
       </View>
       <Text style={styles.section}>فرصت‌های موجود</Text>
       {jobs.map((job) => (
