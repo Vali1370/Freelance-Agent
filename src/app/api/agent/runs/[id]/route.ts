@@ -38,14 +38,23 @@ export async function GET(
     const run = runResult.rows[0];
     if (!run) return json({ error: "run_not_found" }, 404);
 
-    const steps = await dbQuery(
-      `SELECT id, step_order, title, description, status, result, created_at, updated_at
-         FROM project_run_steps
-        WHERE run_id = $1
-        ORDER BY step_order ASC`,
-      [id],
-    );
-    return json({ run, steps: steps.rows });
+    const [steps, artifacts] = await Promise.all([
+      dbQuery(
+        `SELECT id, step_order, title, description, status, result, created_at, updated_at
+           FROM project_run_steps
+          WHERE run_id = $1
+          ORDER BY step_order ASC`,
+        [id],
+      ),
+      dbQuery(
+        `SELECT id, artifact_type, file_name, mime_type, byte_size, created_at
+           FROM project_run_artifacts
+          WHERE run_id = $1 AND user_id = $2
+          ORDER BY id ASC`,
+        [id, user.id],
+      ),
+    ]);
+    return json({ run, steps: steps.rows, artifacts: artifacts.rows });
   } catch {
     return json({ error: "service_unavailable" }, 503);
   }
