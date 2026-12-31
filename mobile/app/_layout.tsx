@@ -14,6 +14,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" options={{ title: "Freelance Agent" }} />
+        <Stack.Screen name="notifications" options={{ title: "اعلان‌ها" }} />
         <Stack.Screen name="login" options={{ title: "ورود" }} />
         <Stack.Screen name="register" options={{ title: "ساخت حساب" }} />
       </Stack>
