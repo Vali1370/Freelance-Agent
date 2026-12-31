@@ -149,6 +149,7 @@ async function generateImage(input: ExecutionInput): Promise<ExecutionOutput> {
         quality: "medium",
         n: 1,
         output_format: "png",
+        safety_identifier: createHash("sha256").update(input.userId).digest("hex"),
       }),
       signal: AbortSignal.timeout(120_000),
     });
