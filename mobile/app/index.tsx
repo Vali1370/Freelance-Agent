@@ -54,19 +54,6 @@ export default function HomeScreen() {
 
   const loadJobs = useCallback(async (manual = false) => {
     if (!session) return;
-    if (!apiBase) {
-      setMessage("آدرس API تنظیم نشده است. مقدار EXPO_PUBLIC_API_BASE_URL را تنظیم کن.");
-      return;
-    }
-    try {
-      const apiUrl = new URL(apiBase);
-      if (apiUrl.protocol !== "https:" && apiUrl.hostname !== "localhost") {
-        throw new Error("API URL must use HTTPS.");
-      }
-    } catch {
-      setMessage("آدرس API معتبر نیست یا از HTTPS استفاده نمی‌کند.");
-      return;
-    }
 
     manual ? setRefreshing(true) : setBusy(true);
     setMessage("");
@@ -77,10 +64,16 @@ export default function HomeScreen() {
         setJobs(cached);
         setBusy(false);
       }
-    } catch {
-      // Continue with the network request if local storage is unavailable.
-    }
-    try {
+
+      if (!apiBase) {
+        throw new Error("آدرس API تنظیم نشده است؛ مقدار EXPO_PUBLIC_API_BASE_URL را پیکربندی کن.");
+      }
+
+      const apiUrl = new URL(apiBase);
+      if (apiUrl.protocol !== "https:" && apiUrl.hostname !== "localhost") {
+        throw new Error("آدرس API باید از HTTPS استفاده کند.");
+      }
+
       const response = await fetch(`${apiBase}/api/jobs?limit=50`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
         cache: "no-store",
