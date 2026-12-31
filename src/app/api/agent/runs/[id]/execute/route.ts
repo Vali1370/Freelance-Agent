@@ -31,6 +31,32 @@ export async function POST(
     return json({ error: "invalid_id" }, 400);
   }
 
+  let executionOptions: { duration?: 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20; imageDataUrl?: string } = {};
+  if (request.headers.get("content-length") && Number(request.headers.get("content-length")) > 4_500_000) {
+    return json({ error: "payload_too_large", message: "تصویر ورودی باید حداکثر ۳ مگابایت باشد." }, 413);
+  }
+  try {
+    const raw = await request.text();
+    if (raw) {
+      if (raw.length > 4_500_000) return json({ error: "payload_too_large", message: "تصویر ورودی باید حداکثر ۳ مگابایت باشد." }, 413);
+      const body = JSON.parse(raw) as { duration?: unknown; imageDataUrl?: unknown };
+      if (body.duration !== undefined) {
+        if (![6, 8, 10, 12, 14, 16, 18, 20].includes(body.duration as number)) {
+          return json({ error: "invalid_duration", message: "مدت ویدئو باید یکی از مقادیر ۶، ۸، ۱۰، ۱۲، ۱۴، ۱۶، ۱۸ یا ۲۰ ثانیه باشد." }, 400);
+        }
+        executionOptions.duration = body.duration as 6 | 8 | 10 | 12 | 14 | 16 | 18 | 20;
+      }
+      if (body.imageDataUrl !== undefined) {
+        if (typeof body.imageDataUrl !== "string" || body.imageDataUrl.length > 4_500_000) {
+          return json({ error: "invalid_image", message: "تصویر ورودی معتبر نیست یا بیش از حد بزرگ است." }, 400);
+        }
+        executionOptions.imageDataUrl = body.imageDataUrl;
+      }
+    }
+  } catch {
+    return json({ error: "invalid_json", message: "درخواست تنظیمات تولید معتبر نیست." }, 400);
+  }
+
   try {
     const found = await dbQuery<{
       id: string;
@@ -89,6 +115,8 @@ export async function POST(
           title: run.title,
           description: run.description,
           scope: run.scope,
+          duration: executionOptions.duration,
+          imageDataUrl: executionOptions.imageDataUrl,
         });
         await dbQuery(
           `UPDATE project_runs
@@ -104,7 +132,9 @@ export async function POST(
           runId: id,
           status: "running",
           providerStatus: "IN_QUEUE",
-          message: "درخواست تولید ویدئو ثبت شد؛ می‌توانی وضعیت آن را بعداً به‌روزرسانی کنی.",
+          duration: queued.duration,
+          estimatedCostUsd: queued.estimatedCostUsd,
+          message: `درخواست تولید ${queued.duration} ثانیه‌ای ثبت شد؛ هزینه تخمینی ${queued.estimatedCostUsd.toFixed(2)} دلار است.`,
         }, 202);
       } catch (error) {
         await dbQuery(
