@@ -27,7 +27,7 @@ The web dashboard and initial Android React Native/Expo client are scaffolded. T
 
 ## Android setup
 
-See [mobile/README.md](mobile/README.md). The Android app reads the same Supabase project and calls the deployed web API. Public Expo variables are bundled into the app; never add server secrets to the mobile environment.
+See [mobile/README.md](mobile/README.md). The Android app reads the same Supabase project and calls the deployed web API. It includes native login, registration, email-confirmation deep linking, and a personal opportunities list. Public Expo variables are bundled into the app; never add server secrets to the mobile environment. Expo SDK 58 requires Node.js 22.13 or newer.
 
 ## Authenticated API
 
