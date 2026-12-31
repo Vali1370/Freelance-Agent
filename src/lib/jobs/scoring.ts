@@ -77,7 +77,7 @@ export function scoreJob(job: JobListItem, profile: CandidateProfile): JobScore 
 
   let deadline = 65;
   if (job.deadline) {
-    const remaining = new Date(job.deadline).getTime() - Date.now();
+    const remaining = job.deadline.getTime() - Date.now();
     if (Number.isFinite(remaining)) {
       deadline = remaining <= 0 ? 0 : remaining < 24 * 60 * 60 * 1000 ? 25 : remaining < 3 * 24 * 60 * 60 * 1000 ? 55 : 100;
       if (deadline <= 25) cautions.push("مهلت پروژه بسیار نزدیک است یا گذشته است.");
