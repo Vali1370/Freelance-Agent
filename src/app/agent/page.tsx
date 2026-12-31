@@ -19,6 +19,12 @@ interface Plan {
   safeguards: string[];
 }
 
+interface Capabilities {
+  text: { configured: boolean; categories: string[] };
+  image: { configured: boolean; categories: string[]; storageBucket: string };
+  video: { configured: boolean; categories: string[]; note: string };
+}
+
 interface Run {
   id: string;
   job_id: string;
@@ -35,6 +41,7 @@ interface Run {
 export default function AgentPage() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
+  const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [scope, setScope] = useState("");
   const [busy, setBusy] = useState(true);
   const [workingId, setWorkingId] = useState("");
@@ -57,16 +64,20 @@ export default function AgentPage() {
     try {
       const token = await getToken();
       const headers = { Authorization: `Bearer ${token}` };
-      const [jobResponse, runResponse] = await Promise.all([
+      const [jobResponse, runResponse, capabilityResponse] = await Promise.all([
         fetch("/api/jobs?limit=100", { headers, cache: "no-store" }),
         fetch("/api/agent/runs", { headers, cache: "no-store" }),
+        fetch("/api/agent/capabilities", { headers, cache: "no-store" }),
       ]);
-      const [jobBody, runBody] = await Promise.all([jobResponse.json(), runResponse.json()]);
-      if (!jobResponse.ok || !runResponse.ok) {
+      const [jobBody, runBody, capabilityBody] = await Promise.all([
+        jobResponse.json(), runResponse.json(), capabilityResponse.json(),
+      ]);
+      if (!jobResponse.ok || !runResponse.ok || !capabilityResponse.ok) {
         throw new Error(jobBody.message || runBody.message || "بارگذاری اطلاعات ناموفق بود.");
       }
       setJobs(jobBody.jobs ?? []);
       setRuns(runBody.runs ?? []);
+      setCapabilities(capabilityBody.capabilities ?? null);
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "خطای نامشخص");
@@ -194,6 +205,13 @@ export default function AgentPage() {
       </section>
 
       {!!message && <p role="status">{message}</p>}
+      <section className="card" style={{ marginTop: 16 }}>
+        <h2>وضعیت ابزارهای تولید</h2>
+        <p>متن و کدنویسی: {capabilities?.text.configured ? "کلید سرویس تنظیم شده" : "نیازمند تنظیم کلید سرور"}</p>
+        <p>تصویر و گرافیک: {capabilities?.image.configured ? "کلید و ذخیره‌سازی تنظیم شده" : "نیازمند کلید و فضای ذخیره خصوصی"}</p>
+        <p>ویدئو: هنوز سرویس اجرایی متصل نشده است.</p>
+        <small>این وضعیت فقط وجود تنظیمات را نشان می‌دهد؛ دسترسی و اعتبار سرویس هنگام اجرا بررسی می‌شود.</small>
+      </section>
 
       <section className="card" style={{ marginTop: 20 }}>
         <h2>برنامه‌های ساخته‌شده</h2>
