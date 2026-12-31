@@ -57,6 +57,15 @@ export default function HomeScreen() {
       setMessage("آدرس API تنظیم نشده است. مقدار EXPO_PUBLIC_API_BASE_URL را تنظیم کن.");
       return;
     }
+    try {
+      const apiUrl = new URL(apiBase);
+      if (apiUrl.protocol !== "https:" && apiUrl.hostname !== "localhost") {
+        throw new Error("API URL must use HTTPS.");
+      }
+    } catch {
+      setMessage("آدرس API معتبر نیست یا از HTTPS استفاده نمی‌کند.");
+      return;
+    }
 
     manual ? setRefreshing(true) : setBusy(true);
     setMessage("");
@@ -83,13 +92,9 @@ export default function HomeScreen() {
     }
   }, [session]);
 
-  useEffect(() => {
-    if (session) void loadJobs();
-  }, [session, loadJobs]);
-
   useFocusEffect(
     useCallback(() => {
-      if (session) void loadJobs(true);
+      if (session) void loadJobs();
     }, [session, loadJobs]),
   );
 
