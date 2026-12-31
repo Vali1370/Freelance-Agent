@@ -1,0 +1,170 @@
+import { authenticateRequest } from "@/lib/auth";
+import { dbQuery } from "@/lib/db";
+import {
+  canExecuteCategory,
+  executeApprovedTask,
+  ExecutionError,
+  storeImageArtifact,
+} from "@/lib/agent/executor";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 180;
+
+function json(data: unknown, status = 200): Response {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
+
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ id: string }> },
+): Promise<Response> {
+  const user = await authenticateRequest(request);
+  if (!user) return json({ error: "unauthorized" }, 401);
+
+  const { id } = await context.params;
+  if (!/^\d{1,18}$/.test(id) || /^0+$/.test(id)) {
+    return json({ error: "invalid_id" }, 400);
+  }
+
+  try {
+    const found = await dbQuery<{
+      id: string;
+      status: string;
+      scope: string;
+      title: string;
+      description: string;
+      category: string;
+    }>(
+      `SELECT r.id, r.status, r.scope, j.title, j.description, j.category
+         FROM project_runs r
+         INNER JOIN jobs j ON j.id = r.job_id
+        WHERE r.id = $1 AND r.user_id = $2
+        LIMIT 1`,
+      [id, user.id],
+    );
+    const run = found.rows[0];
+    if (!run) return json({ error: "run_not_found" }, 404);
+    if (run.status !== "approved") {
+      return json({ error: "run_not_approved", status: run.status }, 409);
+    }
+    if (!canExecuteCategory(run.category)) {
+      return json({
+        error: "unsupported_category",
+        message: "برای این دسته هنوز سرویس اجرایی متصل نشده است؛ برنامه محفوظ می‌ماند.",
+      }, 409);
+    }
+    if (!process.env.OPENAI_API_KEY) {
+      return json({ error: "provider_not_configured", message: "کلید سرویس هوش مصنوعی در سرور تنظیم نشده است." }, 503);
+    }
+    if ((run.category === "image" || run.category === "graphic") &&
+        (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+      return json({ error: "storage_not_configured", message: "فضای ذخیره امن فایل‌ها هنوز در سرور تنظیم نشده است." }, 503);
+    }
+
+    const claimed = await dbQuery(
+      `UPDATE project_runs
+          SET status = 'running', updated_at = NOW()
+        WHERE id = $1 AND user_id = $2 AND status = 'approved'
+        RETURNING id`,
+      [id, user.id],
+    );
+    if (!claimed.rows[0]) {
+      return json({ error: "run_already_claimed" }, 409);
+    }
+
+    try {
+      const output = await executeApprovedTask({
+        userId: user.id,
+        runId: id,
+        title: run.title,
+        description: run.description,
+        category: run.category,
+        scope: run.scope,
+      });
+
+      let storagePath: string | null = null;
+      let contentText: string | null = null;
+      let byteSize: number;
+      if (output.kind === "image") {
+        storagePath = await storeImageArtifact({
+          userId: user.id,
+          runId: id,
+          fileName: output.fileName,
+          bytes: output.bytes,
+        });
+        byteSize = output.bytes.byteLength;
+      } else {
+        contentText = output.text;
+        byteSize = Buffer.byteLength(output.text, "utf8");
+      }
+
+      const artifact = await dbQuery<{ id: string }>(
+        `INSERT INTO project_run_artifacts (
+           run_id, user_id, artifact_type, file_name, mime_type,
+           byte_size, storage_path, content_text
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id`,
+        [
+          id,
+          user.id,
+          output.kind,
+          output.fileName,
+          output.mimeType,
+          byteSize,
+          storagePath,
+          contentText,
+        ],
+      );
+
+      await dbQuery(
+        `UPDATE project_run_steps
+            SET status = CASE
+              WHEN step_order <= 2 THEN 'completed'
+              WHEN step_order = 3 THEN 'blocked'
+              ELSE 'pending'
+            END,
+            result = CASE
+              WHEN step_order = 3 THEN jsonb_build_object('note', 'خروجی اولیه آماده است؛ کنترل کیفیت انسانی لازم است.')
+              WHEN step_order <= 2 THEN jsonb_build_object('note', 'خروجی اولیه توسط سرویس متصل ساخته شد.')
+              ELSE result
+            END,
+            updated_at = NOW()
+          WHERE run_id = $1`,
+        [id],
+      );
+      await dbQuery(
+        "UPDATE project_runs SET status = 'review', updated_at = NOW() WHERE id = $1 AND user_id = $2",
+        [id, user.id],
+      );
+
+      return json({
+        runId: id,
+        status: "review",
+        artifact: {
+          id: artifact.rows[0]?.id,
+          type: output.kind,
+          fileName: output.fileName,
+          mimeType: output.mimeType,
+          byteSize,
+        },
+        message: "خروجی اولیه آماده شد و برای کنترل کیفیت انسانی در صف بازبینی قرار گرفت.",
+      }, 201);
+    } catch (error) {
+      await dbQuery(
+        "UPDATE project_runs SET status = 'failed', updated_at = NOW() WHERE id = $1 AND user_id = $2 AND status = 'running'",
+        [id, user.id],
+      );
+      if (error instanceof ExecutionError) {
+        const status = error.code === "provider_not_configured" || error.code === "storage_not_configured" ? 503 : 502;
+        return json({ error: error.code, message: error.message }, status);
+      }
+      return json({ error: "execution_failed", message: "اجرای اولیه ناموفق بود؛ جزئیات حساس سرویس ثبت یا نمایش داده نشد." }, 502);
+    }
+  } catch {
+    return json({ error: "service_unavailable" }, 503);
+  }
+}
