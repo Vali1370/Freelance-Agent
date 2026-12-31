@@ -133,3 +133,61 @@ export async function listJobs(
 
   return result.rows;
 }
+
+/** Save public listings once and expose them to every user with a saved candidate profile. */
+export async function saveDiscoveredJobsForAllProfiles(
+  jobs: DiscoveredJob[],
+): Promise<SaveJobsResult> {
+  const ids: number[] = [];
+
+  for (const job of jobs) {
+    if (!job.source.trim() || !job.externalId.trim() || !job.title.trim()) continue;
+
+    const currency = job.currency?.trim().toUpperCase();
+    const result = await dbQuery<{ id: string }>(
+      `INSERT INTO jobs (
+        source, external_id, title, description, url, category,
+        budget_min, budget_max, currency, deadline, published_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      ON CONFLICT (source, external_id) DO UPDATE SET
+        title = EXCLUDED.title,
+        description = EXCLUDED.description,
+        url = EXCLUDED.url,
+        category = EXCLUDED.category,
+        budget_min = EXCLUDED.budget_min,
+        budget_max = EXCLUDED.budget_max,
+        currency = EXCLUDED.currency,
+        deadline = EXCLUDED.deadline,
+        published_at = EXCLUDED.published_at,
+        updated_at = NOW()
+      RETURNING id`,
+      [
+        job.source.trim(),
+        job.externalId.trim(),
+        job.title.trim(),
+        job.description?.trim() ?? "",
+        job.url,
+        job.category,
+        validAmount(job.budgetMin),
+        validAmount(job.budgetMax),
+        currency && /^[A-Z]{3}$/.test(currency) ? currency : null,
+        validDate(job.deadline),
+        validDate(job.publishedAt),
+      ],
+    );
+
+    const id = result.rows[0]?.id;
+    if (!id) continue;
+
+    await dbQuery(
+      `INSERT INTO user_jobs (user_id, job_id)
+       SELECT user_id, $1
+         FROM candidate_profiles
+       ON CONFLICT (user_id, job_id) DO NOTHING`,
+      [id],
+    );
+    ids.push(Number(id));
+  }
+
+  return { processed: ids.length, ids };
+}
