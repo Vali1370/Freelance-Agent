@@ -15,6 +15,7 @@ The app expects PostgreSQL 16 or newer.
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/003_create_candidate_profiles.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/004_create_notifications.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/005_create_project_runs.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/006_create_project_run_artifacts.sql
    ```
 
 The application does not run migrations automatically. Run them as a controlled
@@ -29,3 +30,16 @@ The API verifies Supabase access-token signatures using the project's public
 JWKS endpoint. Use the same Supabase Auth project for web and Android so both
 clients share a user identity. The database stores user-to-job associations
 in `user_jobs`; the UUID is taken only from the verified token subject.
+
+## AI execution and private artifact storage
+
+The execution API is opt-in and requires server-side configuration:
+
+- Set `OPENAI_API_KEY` only in the hosting provider's server environment.
+- Optionally set `OPENAI_TEXT_MODEL` and `OPENAI_IMAGE_MODEL`; defaults are documented in `.env.example`.
+- Create a **private** Supabase Storage bucket named `freelance-artifacts` (or set `SUPABASE_STORAGE_BUCKET` to another private bucket).
+- Set `SUPABASE_SERVICE_ROLE_KEY` only as a server secret. Never prefix it with `NEXT_PUBLIC_`, and never add it to the Android app.
+
+Text deliverables are stored in PostgreSQL. Image files are uploaded to the private bucket and served through short-lived signed URLs after the authenticated API verifies ownership. Do not make the bucket public.
+
+The first execution adapters support text drafts (writing, translation, programming notes) and image/graphic generation. Video generation is not connected yet. Translation only works when source text is included in the approved scope or listing; otherwise the model should request the missing source text. Programming output is a draft and is never executed, tested, or committed by the agent.
