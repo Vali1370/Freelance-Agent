@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { readCachedJobs, saveCachedJobs } from "@/lib/job-cache";
 
 type Job = {
   id: string;
@@ -69,6 +70,16 @@ export default function HomeScreen() {
 
     manual ? setRefreshing(true) : setBusy(true);
     setMessage("");
+    let cached: Job[] = [];
+    try {
+      cached = await readCachedJobs(session.user.id);
+      if (cached.length > 0) {
+        setJobs(cached);
+        setBusy(false);
+      }
+    } catch {
+      // Continue with the network request if local storage is unavailable.
+    }
     try {
       const response = await fetch(`${apiBase}/api/jobs?limit=50`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
@@ -83,9 +94,12 @@ export default function HomeScreen() {
         }
         throw new Error(body.message || "دریافت پروژه‌ها ناموفق بود.");
       }
-      setJobs(Array.isArray(body.jobs) ? body.jobs : []);
+      const freshJobs: Job[] = Array.isArray(body.jobs) ? body.jobs : [];
+      setJobs(freshJobs);
+      await saveCachedJobs(session.user.id, freshJobs);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "ارتباط با سرور برقرار نشد.");
+      const reason = error instanceof Error ? error.message : "ارتباط با سرور برقرار نشد.";
+      setMessage(cached.length > 0 ? `${reason}؛ نسخه ذخیره‌شده نمایش داده می‌شود.` : reason);
     } finally {
       setBusy(false);
       setRefreshing(false);
