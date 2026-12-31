@@ -38,9 +38,15 @@ See [mobile/README.md](mobile/README.md). The Android app reads the same Supabas
 The first live-source adapters use the official public feeds from [Remote OK](https://remoteok.com/faq) and [We Work Remotely](https://weworkremotely.com/remote-job-rss-feed). Both sources ask aggregators to credit the source and link each listing to its original post; the app keeps the original listing URL and displays the source name.
 
 - `POST /api/jobs/refresh`: fetch the public feeds, normalize listings, and associate the discovered jobs with the authenticated user.
-- Refresh is user-triggered from the web workspace or native Android dashboard; there is no background scheduler yet.
+- Manual refresh is available from the web workspace and native Android dashboard. A protected server-side scheduled endpoint at `GET /api/cron/jobs/refresh` also imports public listings while the phone is offline. It stores each listing once and associates it with users who have saved a candidate profile.
 - These feeds include remote employment roles and may not all be freelance contracts or paid one-off gigs. Review each original listing before applying.
 - The app does not log in to job boards or bypass access controls. Feed requests have fixed HTTPS destinations, redirects are rejected, and response size and time are bounded.
+
+## Server-side scheduled discovery
+
+The deployment includes a Vercel Cron configuration that calls the protected endpoint four times per day. Set `CRON_SECRET` in the hosting provider's server environment; the scheduled request must send it as a Bearer token. Never add this secret to `NEXT_PUBLIC_*` variables or the Android app. The schedule only runs after the app is deployed to Vercel with the environment variable configured. Vercel documents the Bearer-token protection pattern for cron endpoints. See [Vercel Cron security](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs).
+
+Scheduled imports are linked to accounts that have saved a candidate profile. Notifications and automatic proposal sending are not enabled yet; proposals and project acceptance still require human approval.
 
 ## Candidate profile
 
