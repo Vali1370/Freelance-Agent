@@ -15,7 +15,7 @@ function json(data: unknown, status = 200): Response {
 function validId(value: unknown): string | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const text = String(value);
-  return /^\d{1,18}$/.test(text) && BigInt(text) > 0n ? text : null;
+  return /^\d{1,18}$/.test(text) && !/^0+$/.test(text) ? text : null;
 }
 
 /** List the authenticated user's planning runs. */
