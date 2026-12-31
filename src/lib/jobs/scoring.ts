@@ -4,6 +4,8 @@ export interface CandidateProfile {
   skills: string[];
   preferredCategories: string[];
   minimumBudget?: number;
+  /** ISO 4217 currency code used for minimumBudget; no implicit FX conversion is performed. */
+  preferredCurrency?: string;
 }
 
 export interface JobScore {
@@ -63,8 +65,16 @@ export function scoreJob(job: JobListItem, profile: CandidateProfile): JobScore 
   const budgetNumber = budgetValue === null ? null : Number(budgetValue);
   let budget = 50;
   const cautions: string[] = [];
+  const preferredCurrency = profile.preferredCurrency?.trim().toUpperCase();
+  const jobCurrency = job.currency?.trim().toUpperCase();
   if (profile.minimumBudget !== undefined) {
-    if (budgetNumber === null || !Number.isFinite(budgetNumber)) {
+    if (!preferredCurrency || !/^[A-Z]{3}$/.test(preferredCurrency)) {
+      cautions.push("ارز حداقل بودجه در تنظیمات مشخص نیست؛ امتیاز بودجه خنثی است.");
+    } else if (!jobCurrency || !/^[A-Z]{3}$/.test(jobCurrency)) {
+      cautions.push("ارز بودجه پروژه مشخص نیست؛ امکان مقایسه معتبر وجود ندارد.");
+    } else if (jobCurrency !== preferredCurrency) {
+      cautions.push(`ارز پروژه (${jobCurrency}) با ارز حداقل بودجه (${preferredCurrency}) متفاوت است؛ تبدیل ارز انجام نشده.`);
+    } else if (budgetNumber === null || !Number.isFinite(budgetNumber)) {
       budget = 25;
       cautions.push("بودجه پروژه مشخص نیست؛ قیمت را پیش از پیشنهاد روشن کن.");
     } else {
@@ -101,7 +111,7 @@ export function scoreJob(job: JobListItem, profile: CandidateProfile): JobScore 
   const reasons: string[] = [];
   if (category === 100) reasons.push("دسته‌بندی با ترجیحات ثبت‌شده هماهنگ است.");
   if (matchedSkills.length) reasons.push(`مهارت‌های منطبق: ${matchedSkills.join("، ")}.`);
-  if (budget === 100) reasons.push("بودجه به حداقل تعیین‌شده می‌رسد.");
+  if (budget === 100 && profile.minimumBudget !== undefined && jobCurrency === preferredCurrency) reasons.push("بودجه با ارز یکسان به حداقل تعیین‌شده می‌رسد.");
   if (reasons.length === 0) reasons.push("برای ارزیابی دقیق‌تر، مهارت‌ها و ترجیحاتت را کامل کن.");
 
   return {
@@ -129,9 +139,16 @@ export function normalizeCandidateProfile(input: unknown): CandidateProfile | nu
   const minimumBudget = typeof value.minimumBudget === "number" && Number.isFinite(value.minimumBudget)
     ? clamp(value.minimumBudget, 0, 1_000_000_000)
     : undefined;
+  const preferredCurrency = typeof value.preferredCurrency === "string"
+    ? value.preferredCurrency.trim().toUpperCase()
+    : undefined;
+  const validCurrency = preferredCurrency && /^[A-Z]{3}$/.test(preferredCurrency)
+    ? preferredCurrency
+    : undefined;
   return {
     skills,
     preferredCategories,
     ...(minimumBudget === undefined ? {} : { minimumBudget }),
+    ...(validCurrency === undefined ? {} : { preferredCurrency: validCurrency }),
   };
 }
