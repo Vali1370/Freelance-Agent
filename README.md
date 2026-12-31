@@ -1,46 +1,37 @@
 # Freelance Agent
 
-A cross-platform assistant for discovering legitimate freelance opportunities, evaluating fit and effort, drafting proposals, and organizing delivery workflows. The desktop app and Android app will use one secure API and shared PostgreSQL database.
+A cross-platform assistant for discovering legitimate freelance opportunities, evaluating fit and effort, drafting proposals, and organizing delivery workflows. The desktop app and Android app use one secure API, one Supabase Auth project, and one PostgreSQL database.
 
 ## Project status
 
-The initial Next.js dashboard, source-adapter contracts, normalization, PostgreSQL persistence, Supabase JWT verification, and an authenticated user-scoped jobs read endpoint are in place. Android, sign-in screens, scheduled discovery, AI-assisted production, and payment integrations remain planned phases. No live freelance source is connected yet.
+The web dashboard and initial Android React Native/Expo client are scaffolded. The web side includes PostgreSQL persistence, Supabase JWT verification, an authenticated user-scoped jobs API, and web sign-in/registration pages. The Android app includes native sign-in/registration screens and a workspace that reads opportunities from the same API. A live freelance source, production Supabase configuration, deployment, APK build, and device testing are still pending.
 
-## Planned architecture
+## Architecture
 
 - `src/`: Next.js web dashboard and server-side API.
 - `mobile/`: installable Android app built with React Native / Expo.
-- `shared/`: shared types and validation used by web and mobile.
-- PostgreSQL: one source of truth for jobs, proposals, and workflow state.
+- PostgreSQL: shared storage for discovered opportunities and workflow data.
 - Supabase Auth: shared identity provider for web and Android access tokens.
 
-## Requirements
+## Web requirements and setup
 
 - Node.js 20 or newer
 - npm
 - PostgreSQL 16 or newer
-- A Supabase project for authentication
-
-## Run locally
+- A Supabase project
 
 1. Copy `.env.example` to `.env.local`.
-2. Set `DATABASE_URL`, `DATABASE_SSL`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+2. Configure server database and Supabase values.
 3. Apply SQL migrations in numeric order as described in [Database setup](db/README.md).
-4. Install dependencies: `npm install`.
-5. Start the development server: `npm run dev`.
-6. Open `http://localhost:3000`.
+4. Run `npm install`, then `npm run dev`.
+
+## Android setup
+
+See [mobile/README.md](mobile/README.md). The Android app reads the same Supabase project and calls the deployed web API. Public Expo variables are bundled into the app; never add server secrets to the mobile environment.
 
 ## Authenticated API
 
-`GET /api/jobs` requires a Supabase access token:
-
-```http
-Authorization: Bearer <access-token>
-```
-
-Optional query parameters: `limit` (1–100), `offset` (0 or greater), `status`, and `category`. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject. Asymmetric Supabase signing keys are verified through the project's public JWKS endpoint; legacy HS256 projects can use the server-only `SUPABASE_JWT_SECRET` variable.
-
-A basic web sign-in page (`/login`) and user workspace (`/workspace`) are included. Create/confirm users in Supabase Auth; account registration is intentionally not exposed by the app yet. The Android sign-in client is the next implementation phase. Until a real Supabase project is configured and tested, treat the flow as scaffold code rather than a verified production login.
+`GET /api/jobs` requires a Supabase access token in the Authorization Bearer header. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject. Asymmetric signing keys are verified through the project's public JWKS endpoint; legacy HS256 projects can use the server-only `SUPABASE_JWT_SECRET` variable.
 
 ## Safety and platform rules
 
@@ -48,12 +39,7 @@ A basic web sign-in page (`/login`) and user workspace (`/workspace`) are includ
 - Never bypass authentication, paywalls, CAPTCHAs, rate limits, or platform restrictions.
 - Human approval is required before sending proposals, accepting work, making payments, or final delivery.
 - Keep database credentials and provider secrets on the server; never bundle them into the Android app.
-- Keep API routes behind authentication and authorization before public deployment.
 - Validate and allowlist outbound source hosts to reduce SSRF risk.
-
-## Configuration
-
-See `.env.example` and [Database setup](db/README.md). Do not commit `.env.local` or production secrets.
 
 ## License
 
