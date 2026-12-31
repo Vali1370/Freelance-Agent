@@ -200,6 +200,7 @@ export default function WorkspacePage() {
           <p>پروفایل و پروژه‌ها با نسخه اندروید از طریق حساب مشترک همگام می‌شوند.</p>
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <Link className="button-link" href="/notifications">اعلان‌ها</Link>
           <Link className="button-link" href="/">صفحه اصلی</Link>
           <button type="button" onClick={signOut}>خروج از حساب</button>
         </div>
