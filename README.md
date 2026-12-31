@@ -24,7 +24,7 @@ The initial Next.js dashboard, source-adapter contracts, normalization, PostgreS
 ## Run locally
 
 1. Copy `.env.example` to `.env.local`.
-2. Set `DATABASE_URL`, `DATABASE_SSL`, and `SUPABASE_URL`.
+2. Set `DATABASE_URL`, `DATABASE_SSL`, `SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
 3. Apply SQL migrations in numeric order as described in [Database setup](db/README.md).
 4. Install dependencies: `npm install`.
 5. Start the development server: `npm run dev`.
@@ -40,7 +40,7 @@ Authorization: Bearer <access-token>
 
 Optional query parameters: `limit` (1–100), `offset` (0 or greater), `status`, and `category`. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject. Asymmetric Supabase signing keys are verified through the project's public JWKS endpoint; legacy HS256 projects can use the server-only `SUPABASE_JWT_SECRET` variable.
 
-The web sign-in UI and mobile sign-in flow are not implemented yet. Until then, this endpoint is intended for controlled integration testing only.
+A basic web sign-in page (`/login`) and user workspace (`/workspace`) are included. Create/confirm users in Supabase Auth; account registration is intentionally not exposed by the app yet. The Android sign-in client is the next implementation phase. Until a real Supabase project is configured and tested, treat the flow as scaffold code rather than a verified production login.
 
 ## Safety and platform rules
 
