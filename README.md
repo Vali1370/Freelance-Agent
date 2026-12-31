@@ -33,6 +33,15 @@ See [mobile/README.md](mobile/README.md). The Android app reads the same Supabas
 
 `GET /api/jobs` requires a Supabase access token in the Authorization Bearer header. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject. Asymmetric signing keys are verified through the project's public JWKS endpoint; legacy HS256 projects can use the server-only `SUPABASE_JWT_SECRET` variable.
 
+## Public job feeds
+
+The first live-source adapters use the official public feeds from [Remote OK](https://remoteok.com/faq) and [We Work Remotely](https://weworkremotely.com/remote-job-rss-feed). Both sources ask aggregators to credit the source and link each listing to its original post; the app keeps the original listing URL and displays the source name.
+
+- `POST /api/jobs/refresh`: fetch the public feeds, normalize listings, and associate the discovered jobs with the authenticated user.
+- Refresh is user-triggered from the web workspace or native Android dashboard; there is no background scheduler yet.
+- These feeds include remote employment roles and may not all be freelance contracts or paid one-off gigs. Review each original listing before applying.
+- The app does not log in to job boards or bypass access controls. Feed requests have fixed HTTPS destinations, redirects are rejected, and response size and time are bounded.
+
 ## Candidate profile
 
 Candidate preferences are stored per authenticated user in PostgreSQL and shared by the web and Android clients through the same API. Apply migration `003_create_candidate_profiles.sql` after the existing jobs migrations.
