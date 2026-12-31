@@ -4,7 +4,7 @@ A cross-platform assistant for discovering legitimate freelance opportunities, e
 
 ## Project status
 
-The web dashboard and initial Android React Native/Expo client are scaffolded. The web side includes PostgreSQL persistence, Supabase JWT verification, an authenticated user-scoped jobs API, and web sign-in/registration pages. The Android app includes native sign-in/registration screens and a workspace that reads opportunities from the same API. A live freelance source, production Supabase configuration, deployment, APK build, and device testing are still pending.
+The web dashboard and initial Android React Native/Expo client are scaffolded. The web side includes PostgreSQL persistence, Supabase JWT verification, an authenticated user-scoped jobs API, candidate profiles, opportunity scoring, in-app notifications, and a planning-only project workflow. The Android app includes native authentication and workspace screens. Production Supabase configuration, deployment, APK build, migration application, and device testing are still pending.
 
 ## Architecture
 
@@ -84,6 +84,17 @@ The profile is scoped to the verified Supabase user ID; clients cannot choose an
 ```
 
 The deterministic score uses category fit (25%), skill overlap (35%), budget fit (15%), deadline (15%), and description clarity (10%). If `minimumBudget` is supplied, also provide `preferredCurrency` as a three-letter ISO 4217 code. Budget is compared only when the job currency matches; no exchange rate is guessed or applied. Missing or mismatched currencies receive a neutral budget score and an explicit caution. The response includes the score breakdown, matched skills, reasons, and cautions. Missing profile preferences receive neutral/limited scores rather than being treated as confirmed matches. Scores are prioritization aids, not predictions of hiring, earnings, or project success. The endpoint does not generate or send proposals. Run the scoring unit tests with `npm test`.
+
+## Project planning engine (v1)
+
+Apply migration `005_create_project_runs.sql` after migration 004. The authenticated API provides:
+
+- `POST /api/agent/runs`: create a planning-only run for a job already associated with the signed-in user. Optional `scope` text is limited to 2,000 characters.
+- `GET /api/agent/runs`: list only the signed-in user's runs.
+- `GET /api/agent/runs/:id`: view a run and its ordered steps.
+- `POST /api/agent/runs/:id/approve`: approve the plan only; it does not start execution.
+
+The v1 planner selects a category-specific workflow and a preliminary hour range. It does not claim that a task has been completed, does not calculate a monetary quote, and does not call external generation services. Actual execution integrations, file storage, quality checks against generated outputs, and native push notifications remain future work. Approval is recorded separately from execution. No client contact, proposal submission, contract acceptance, payment, or final delivery is automated.
 
 ## Safety and platform rules
 
