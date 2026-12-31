@@ -55,7 +55,8 @@ export default function WorkspacePage() {
   const [message, setMessage] = useState("در حال بررسی نشست کاربری...");
   const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [evaluating, setEvaluating] = useState(false);\n  const [refreshingSources, setRefreshingSources] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
+  const [refreshingSources, setRefreshingSources] = useState(false);
 
   async function getToken(): Promise<string> {
     const supabase = getSupabaseBrowserClient();
@@ -235,9 +236,14 @@ export default function WorkspacePage() {
             <h2>ارزیابی هوشمند فرصت‌ها</h2>
             <p>پروژه‌های ثبت‌شده برای حساب تو بر اساس پروفایل ذخیره‌شده امتیاز می‌گیرند.</p>
           </div>
-          <button type="button" onClick={evaluateJobs} disabled={evaluating || busy}>
-            {evaluating ? "در حال ارزیابی..." : "ارزیابی پروژه‌ها"}
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" onClick={refreshSources} disabled={refreshingSources || busy}>
+              {refreshingSources ? "در حال دریافت..." : "جستجوی فرصت‌های تازه"}
+            </button>
+            <button type="button" onClick={evaluateJobs} disabled={evaluating || busy}>
+              {evaluating ? "در حال ارزیابی..." : "ارزیابی پروژه‌ها"}
+            </button>
+          </div>
         </div>
         {busy && <p>در حال بارگذاری...</p>}
         {!busy && message && <p role="status">{message}</p>}
