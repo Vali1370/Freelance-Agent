@@ -15,7 +15,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.13
       - name: Install web dependencies
         run: npm install
       - name: Type check web
@@ -41,3 +41,5 @@ jobs:
         run: npx expo install --check
       - name: Type check Android app
         run: npm run typecheck
+      - name: Bundle Android app
+        run: npx expo export --platform android
