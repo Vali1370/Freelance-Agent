@@ -18,7 +18,8 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
   },
 });
 
-// Pause token refresh while the app is backgrounded to avoid unnecessary work.
+// Start refresh while foregrounded, and pause it while the app is backgrounded.
+supabase.auth.startAutoRefresh();
 AppState.addEventListener("change", (state) => {
   if (state === "active") {
     supabase.auth.startAutoRefresh();
