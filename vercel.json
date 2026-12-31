@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/jobs/refresh",
-      "schedule": "17 */6 * * *"
+      "schedule": "17 3 * * *"
     }
   ]
 }
