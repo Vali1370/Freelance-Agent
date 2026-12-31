@@ -102,7 +102,7 @@ export async function submitVideoGeneration(input: {
 }
 
 export async function getVideoGenerationStatus(requestId: string): Promise<{
-  status: "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED";
+  status: "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" | "FAILED" | "CANCELLED";
   queuePosition?: number;
   error?: string;
 }> {
@@ -120,7 +120,7 @@ export async function getVideoGenerationStatus(requestId: string): Promise<{
     queue_position?: number;
     error?: string;
   };
-  if (body.status !== "IN_QUEUE" && body.status !== "IN_PROGRESS" && body.status !== "COMPLETED") {
+  if (body.status !== "IN_QUEUE" && body.status !== "IN_PROGRESS" && body.status !== "COMPLETED" && body.status !== "FAILED" && body.status !== "CANCELLED") {
     throw new VideoProviderError("status_failed", "وضعیت ناشناخته‌ای از صف ویدئو دریافت شد.");
   }
   return {
@@ -180,9 +180,30 @@ export async function downloadAndStoreVideo(input: {
   if (declaredLength > MAX_VIDEO_BYTES) {
     throw new VideoProviderError("invalid_output", "حجم ویدئو از سقف مجاز بیشتر است.");
   }
-  const bytes = Buffer.from(await videoResponse.arrayBuffer());
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_VIDEO_BYTES) {
-    throw new VideoProviderError("invalid_output", "حجم فایل ویدئویی معتبر نیست.");
+  if (!videoResponse.body) {
+    throw new VideoProviderError("invalid_output", "جریان دریافت فایل ویدئو در دسترس نیست.");
+  }
+  const reader = videoResponse.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > MAX_VIDEO_BYTES) {
+        await reader.cancel();
+        throw new VideoProviderError("invalid_output", "حجم ویدئو از سقف ۱۰۰ مگابایت بیشتر است.");
+      }
+      chunks.push(value);
+    }
+  } catch (error) {
+    if (error instanceof VideoProviderError) throw error;
+    throw new VideoProviderError("invalid_output", "دریافت فایل ویدئو کامل نشد.");
+  }
+  const bytes = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)), totalBytes);
+  if (bytes.byteLength === 0) {
+    throw new VideoProviderError("invalid_output", "فایل ویدئویی خالی است.");
   }
 
   const { base, serviceKey, bucket } = storageConfig();
