@@ -29,6 +29,7 @@ interface Run {
   id: string;
   job_id: string;
   status: string;
+  provider_status?: string | null;
   scope: string;
   plan: Plan;
   estimated_hours_min: string;
@@ -149,6 +150,26 @@ export default function AgentPage() {
     }
   }
 
+  async function refreshVideoStatus(id: string) {
+    setWorkingId(id);
+    setMessage("");
+    try {
+      const token = await getToken();
+      const response = await fetch(`/api/agent/runs/${id}/video-status`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const body = await response.json();
+      if (!response.ok && response.status !== 202) throw new Error(body.message || body.error || "به‌روزرسانی وضعیت ویدئو ناموفق بود.");
+      await load();
+      setMessage(body.message || "وضعیت ویدئو به‌روزرسانی شد.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "به‌روزرسانی وضعیت ویدئو ناموفق بود.");
+    } finally {
+      setWorkingId("");
+    }
+  }
+
   async function viewArtifact(id: string) {
     try {
       const token = await getToken();
@@ -209,7 +230,7 @@ export default function AgentPage() {
         <h2>وضعیت ابزارهای تولید</h2>
         <p>متن و کدنویسی: {capabilities?.text.configured ? "کلید سرویس تنظیم شده" : "نیازمند تنظیم کلید سرور"}</p>
         <p>تصویر و گرافیک: {capabilities?.image.configured ? "کلید و ذخیره‌سازی تنظیم شده" : "نیازمند کلید و فضای ذخیره خصوصی"}</p>
-        <p>ویدئو: هنوز سرویس اجرایی متصل نشده است.</p>
+        <p>ویدئو: {capabilities?.video.configured ? "سرویس صف‌دار آماده است" : "نیازمند کلید FAL و فضای ذخیره خصوصی"}</p>\n        <small>ویدئوی آزمایشی: ۶ ثانیه، 1080p؛ هزینه سرویس خارجی قبل از اجرا ایجاد می‌شود و نرخ ممکن است تغییر کند.</small>
         <small>این وضعیت فقط وجود تنظیمات را نشان می‌دهد؛ دسترسی و اعتبار سرویس هنگام اجرا بررسی می‌شود.</small>
       </section>
 
@@ -236,7 +257,12 @@ export default function AgentPage() {
             )}
             {run.status === "approved" && (
               <button type="button" onClick={() => void execute(run.id)} disabled={!!workingId}>
-                {workingId === run.id ? "در حال تولید خروجی..." : "شروع اجرای اولیه"}
+                {workingId === run.id ? "در حال ثبت..." : "شروع اجرای اولیه"}
+              </button>
+            )}
+            {run.status === "running" && run.provider_status && (
+              <button type="button" onClick={() => void refreshVideoStatus(run.id)} disabled={!!workingId}>
+                {workingId === run.id ? "در حال بررسی..." : "بررسی وضعیت تولید ویدئو"}
               </button>
             )}
             {run.artifacts?.map((artifact) => (
@@ -250,7 +276,7 @@ export default function AgentPage() {
                   </pre>
                 )}
                 {artifactDetails[artifact.id]?.downloadUrl && (
-                  <p><a href={artifactDetails[artifact.id].downloadUrl} target="_blank" rel="noreferrer">باز کردن یا دریافت تصویر</a></p>
+                  <p><a href={artifactDetails[artifact.id].downloadUrl} target="_blank" rel="noreferrer">باز کردن یا دریافت فایل</a></p>
                 )}
               </div>
             ))}
