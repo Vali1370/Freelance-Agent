@@ -33,9 +33,27 @@ See [mobile/README.md](mobile/README.md). The Android app reads the same Supabas
 
 `GET /api/jobs` requires a Supabase access token in the Authorization Bearer header. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject. Asymmetric signing keys are verified through the project's public JWKS endpoint; legacy HS256 projects can use the server-only `SUPABASE_JWT_SECRET` variable.
 
+## Candidate profile
+
+Candidate preferences are stored per authenticated user in PostgreSQL and shared by the web and Android clients through the same API. Apply migration `003_create_candidate_profiles.sql` after the existing jobs migrations.
+
+- `GET /api/profile`: read the signed-in user's saved profile.
+- `PUT /api/profile`: replace the signed-in user's profile. Example body:
+
+```json
+{
+  "skills": ["video editing", "Persian", "motion graphics"],
+  "preferredCategories": ["video", "graphic"],
+  "minimumBudget": 100,
+  "preferredCurrency": "USD"
+}
+```
+
+The profile is scoped to the verified Supabase user ID; clients cannot choose another user's ID.
+
 ## Opportunity evaluation (v1)
 
-`POST /api/jobs/evaluate` requires the same authenticated Supabase Bearer token as the jobs list. It evaluates only opportunities already associated with the signed-in user and sorts them by score. Send a JSON profile such as:
+`POST /api/jobs/evaluate` requires the same authenticated Supabase Bearer token as the jobs list. It evaluates only opportunities already associated with the signed-in user and sorts them by score. The endpoint uses the saved profile by default. A JSON profile may optionally be sent for a one-off evaluation without changing the saved profile. Example:
 
 ```json
 {
