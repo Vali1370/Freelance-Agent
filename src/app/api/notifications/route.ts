@@ -68,7 +68,7 @@ export async function PATCH(request: Request): Promise<Response> {
     }
   }
   if (!Array.isArray(input.ids) || input.ids.length < 1 || input.ids.length > 100 ||
-      !input.ids.every((id) => typeof id === "string" && /^\\d+$/.test(id))) {
+      !input.ids.every((id) => typeof id === "string" && /^\d+$/.test(id))) {
     return json({ error: "invalid_ids" }, 400);
   }
   try {
