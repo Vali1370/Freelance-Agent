@@ -94,7 +94,7 @@ Apply migration `005_create_project_runs.sql` after migration 004. The authentic
 - `GET /api/agent/runs/:id`: view a run and its ordered steps.
 - `POST /api/agent/runs/:id/approve`: approve the plan only; it does not start execution.
 
-The v1 planner selects a category-specific workflow and a preliminary hour range. It does not claim that a task has been completed, does not calculate a monetary quote, and does not call external generation services. Actual execution integrations, file storage, quality checks against generated outputs, and native push notifications remain future work. Approval is recorded separately from execution. No client contact, proposal submission, contract acceptance, payment, or final delivery is automated.
+The v1 planner selects a category-specific workflow and a preliminary hour range. The web page is available at `/agent`, and the native Android dashboard links to its planning screen. Both clients use the same authenticated API and shared PostgreSQL records. It does not claim that a task has been completed, does not calculate a monetary quote, and does not call external generation services. Actual execution integrations, file storage, quality checks against generated outputs, and native push notifications remain future work. Approval is recorded separately from execution. No client contact, proposal submission, contract acceptance, payment, or final delivery is automated.
 
 ## Safety and platform rules
 
