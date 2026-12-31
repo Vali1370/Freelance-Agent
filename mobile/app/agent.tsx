@@ -10,13 +10,14 @@ type Run = {
   id: string;
   job_title: string;
   status: string;
+  provider_status?: string | null;
   estimated_hours_min: string;
   estimated_hours_max: string;
   plan: {
     estimateNote: string;
     steps: { title: string; description: string }[];
   };
-  artifacts?: { id: string; artifact_type: "text" | "image"; file_name: string; mime_type: string }[];
+  artifacts?: { id: string; artifact_type: "text" | "image" | "video"; file_name: string; mime_type: string }[];
 };
 
 type ArtifactDetail = { content?: string; downloadUrl?: string; fileName: string };
@@ -135,6 +136,26 @@ export default function AgentScreen() {
     }
   }
 
+  async function refreshVideoStatus(id: string) {
+    setWorking(id);
+    setMessage("");
+    try {
+      const { token } = await getAuth();
+      const response = await fetch(`${apiBase}/api/agent/runs/${id}/video-status`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const body = await response.json();
+      if (!response.ok && response.status !== 202) throw new Error(body.message || body.error || "به‌روزرسانی وضعیت ویدئو ناموفق بود.");
+      await load();
+      setMessage(body.message || "وضعیت ویدئو به‌روزرسانی شد.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "به‌روزرسانی وضعیت ویدئو ناموفق بود.");
+    } finally {
+      setWorking("");
+    }
+  }
+
   async function viewArtifact(id: string) {
     try {
       const { token } = await getAuth();
@@ -173,7 +194,7 @@ export default function AgentScreen() {
         <Text style={styles.section}>وضعیت ابزارهای تولید</Text>
         <Text style={styles.muted}>متن و کدنویسی: {capabilities?.text.configured ? "تنظیم شده" : "نیازمند کلید سرور"}</Text>
         <Text style={styles.muted}>تصویر و گرافیک: {capabilities?.image.configured ? "تنظیم شده" : "نیازمند کلید و ذخیره‌سازی خصوصی"}</Text>
-        <Text style={styles.muted}>ویدئو: هنوز متصل نشده</Text>
+        <Text style={styles.muted}>ویدئو: {capabilities?.video.configured ? "سرویس صف‌دار آماده است" : "نیازمند کلید FAL و ذخیره‌سازی خصوصی"}</Text>\n        <Text style={styles.muted}>تولید ویدئوی آزمایشی: ۶ ثانیه با کیفیت 1080p؛ با شروع تولید، هزینه سرویس خارجی ایجاد می‌شود.</Text>
       </View>
       <Text style={styles.section}>فرصت‌های موجود</Text>
       {jobs.map((job) => (
@@ -202,7 +223,12 @@ export default function AgentScreen() {
           )}
           {run.status === "approved" && (
             <Pressable style={styles.action} disabled={!!working} onPress={() => void execute(run.id)}>
-              <Text style={styles.actionText}>{working === run.id ? "در حال تولید..." : "شروع اجرای اولیه"}</Text>
+              <Text style={styles.actionText}>{working === run.id ? "در حال ثبت..." : "شروع اجرای اولیه"}</Text>
+            </Pressable>
+          )}
+          {run.status === "running" && run.provider_status && (
+            <Pressable style={styles.action} disabled={!!working} onPress={() => void refreshVideoStatus(run.id)}>
+              <Text style={styles.actionText}>{working === run.id ? "در حال بررسی..." : "بررسی وضعیت تولید ویدئو"}</Text>
             </Pressable>
           )}
           {(run.artifacts ?? []).map((artifact) => (
