@@ -6,6 +6,7 @@ import {
   ExecutionError,
   storeImageArtifact,
 } from "@/lib/agent/executor";
+import { submitVideoGeneration, VideoProviderError } from "@/lib/agent/video";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -51,16 +52,24 @@ export async function POST(
     if (run.status !== "approved") {
       return json({ error: "run_not_approved", status: run.status }, 409);
     }
-    if (!canExecuteCategory(run.category)) {
+
+    const isVideo = run.category === "video";
+    if (!isVideo && !canExecuteCategory(run.category)) {
       return json({
         error: "unsupported_category",
         message: "برای این دسته هنوز سرویس اجرایی متصل نشده است؛ برنامه محفوظ می‌ماند.",
       }, 409);
     }
-    if (!process.env.OPENAI_API_KEY) {
+    if (isVideo && !process.env.FAL_KEY) {
+      return json({ error: "provider_not_configured", message: "کلید سرویس تولید ویدئو در سرور تنظیم نشده است." }, 503);
+    }
+    if (isVideo && (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)) {
+      return json({ error: "storage_not_configured", message: "فضای ذخیره خصوصی ویدئو هنوز در سرور تنظیم نشده است." }, 503);
+    }
+    if (!isVideo && !process.env.OPENAI_API_KEY) {
       return json({ error: "provider_not_configured", message: "کلید سرویس هوش مصنوعی در سرور تنظیم نشده است." }, 503);
     }
-    if ((run.category === "image" || run.category === "graphic") &&
+    if (!isVideo && (run.category === "image" || run.category === "graphic") &&
         (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)) {
       return json({ error: "storage_not_configured", message: "فضای ذخیره امن فایل‌ها هنوز در سرور تنظیم نشده است." }, 503);
     }
@@ -72,8 +81,42 @@ export async function POST(
         RETURNING id`,
       [id, user.id],
     );
-    if (!claimed.rows[0]) {
-      return json({ error: "run_already_claimed" }, 409);
+    if (!claimed.rows[0]) return json({ error: "run_already_claimed" }, 409);
+
+    if (isVideo) {
+      try {
+        const queued = await submitVideoGeneration({
+          title: run.title,
+          description: run.description,
+          scope: run.scope,
+        });
+        await dbQuery(
+          `UPDATE project_runs
+              SET provider_model = $3,
+                  provider_request_id = $4,
+                  provider_status = 'IN_QUEUE',
+                  provider_error = NULL,
+                  updated_at = NOW()
+            WHERE id = $1 AND user_id = $2 AND status = 'running'`,
+          [id, user.id, queued.model, queued.requestId],
+        );
+        return json({
+          runId: id,
+          status: "running",
+          providerStatus: "IN_QUEUE",
+          message: "درخواست تولید ویدئو ثبت شد؛ می‌توانی وضعیت آن را بعداً به‌روزرسانی کنی.",
+        }, 202);
+      } catch (error) {
+        await dbQuery(
+          "UPDATE project_runs SET status = 'failed', provider_status = 'FAILED', updated_at = NOW() WHERE id = $1 AND user_id = $2 AND status = 'running'",
+          [id, user.id],
+        );
+        if (error instanceof VideoProviderError) {
+          const status = error.code === "not_configured" ? 503 : 502;
+          return json({ error: error.code, message: error.message }, status);
+        }
+        return json({ error: "video_submit_failed", message: "ثبت درخواست تولید ویدئو ناموفق بود." }, 502);
+      }
     }
 
     try {
@@ -108,16 +151,7 @@ export async function POST(
            byte_size, storage_path, content_text
          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          RETURNING id`,
-        [
-          id,
-          user.id,
-          output.kind,
-          output.fileName,
-          output.mimeType,
-          byteSize,
-          storagePath,
-          contentText,
-        ],
+        [id, user.id, output.kind, output.fileName, output.mimeType, byteSize, storagePath, contentText],
       );
 
       await dbQuery(
