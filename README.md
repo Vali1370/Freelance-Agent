@@ -44,9 +44,13 @@ The first live-source adapters use the official public feeds from [Remote OK](ht
 
 ## Server-side scheduled discovery
 
-The deployment includes a Vercel Cron configuration that calls the protected endpoint four times per day. Set `CRON_SECRET` in the hosting provider's server environment; the scheduled request must send it as a Bearer token. Never add this secret to `NEXT_PUBLIC_*` variables or the Android app. The schedule only runs after the app is deployed to Vercel with the environment variable configured. Vercel documents the Bearer-token protection pattern for cron endpoints. See [Vercel Cron security](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs).
+The deployment includes a Vercel Cron configuration that calls the protected endpoint once per day. Set `CRON_SECRET` in the hosting provider's server environment; the scheduled request must send it as a Bearer token. Never add this secret to `NEXT_PUBLIC_*` variables or the Android app. The schedule only runs after the app is deployed to Vercel with the environment variable configured. Vercel documents the Bearer-token protection pattern for cron endpoints. The once-daily schedule is deliberately conservative because Vercel Hobby plans limit Cron Jobs to one run per day. See [Vercel Cron security](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs).
 
 Scheduled imports are linked to accounts that have saved a candidate profile. Notifications and automatic proposal sending are not enabled yet; proposals and project acceptance still require human approval.
+
+## Smart notifications
+
+Apply migration `004_create_notifications.sql` after migration 003. During scheduled ingestion, newly linked opportunities are scored against each user's saved candidate profile. An in-app notification is created only for new matches scoring 60/100 or higher; each alert includes the score, matched skills, reasons, cautions, and the original listing link. Duplicate alerts are prevented by a database unique constraint. The web `/notifications` page and native Android notifications screen use the same authenticated API. `GET /api/notifications` lists a user's alerts; `PATCH /api/notifications` marks selected alerts or all alerts as read. This is in-app notification storage, not push notifications; OS push delivery is a later integration.
 
 ## Candidate profile
 
