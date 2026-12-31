@@ -20,6 +20,8 @@ jobs:
         run: npm install
       - name: Type check web
         run: npm run typecheck
+      - name: Run web unit tests
+        run: npm test
       - name: Production web build
         run: npm run build
 
