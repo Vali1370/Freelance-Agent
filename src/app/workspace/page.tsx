@@ -55,7 +55,7 @@ export default function WorkspacePage() {
   const [message, setMessage] = useState("در حال بررسی نشست کاربری...");
   const [busy, setBusy] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [evaluating, setEvaluating] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);\n  const [refreshingSources, setRefreshingSources] = useState(false);
 
   async function getToken(): Promise<string> {
     const supabase = getSupabaseBrowserClient();
@@ -155,6 +155,32 @@ export default function WorkspacePage() {
       setMessage(error instanceof Error ? error.message : "ارزیابی پروژه‌ها ناموفق بود.");
     } finally {
       setEvaluating(false);
+    }
+  }
+
+  async function refreshSources() {
+    setRefreshingSources(true);
+    setMessage("");
+    try {
+      const token = await getToken();
+      const response = await fetch("/api/jobs/refresh", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || "دریافت فرصت‌های تازه ناموفق بود.");
+      const jobsResponse = await fetch("/api/jobs?limit=100", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const jobsBody = await jobsResponse.json();
+      if (!jobsResponse.ok) throw new Error(jobsBody.message || "بارگذاری فهرست پروژه‌ها ناموفق بود.");
+      setJobs(jobsBody.jobs ?? []);
+      setMessage(`تعداد ${body.discovered} فرصت شناسایی شد؛ ${body.saved} مورد برای حساب تو ثبت شد. منابع ناموفق: ${body.failedSources}.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "به‌روزرسانی منابع ناموفق بود.");
+    } finally {
+      setRefreshingSources(false);
     }
   }
 
