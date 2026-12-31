@@ -4,7 +4,7 @@ This directory contains the native Android client built with React Native and Ex
 
 ## Requirements
 
-- Node.js LTS
+- Node.js 22.13 or newer (Expo SDK 58 requirement)
 - npm
 - Expo account for cloud APK builds
 - Supabase project shared with the web app
@@ -14,17 +14,20 @@ This directory contains the native Android client built with React Native and Ex
 
 1. Copy `.env.example` to `.env`.
 2. Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` from the Supabase project.
-3. Set `EXPO_PUBLIC_API_BASE_URL` to the deployed web application origin, without a trailing slash.
-4. Do not put a Supabase service-role key, database password, JWT signing secret, or any other server secret in this folder. Expo public variables are bundled into the app.
+3. Set `EXPO_PUBLIC_API_BASE_URL` to the deployed web application origin, without a trailing slash or path.
+4. In Supabase Auth, add `freelanceagent://auth/callback` to the allowed redirect URLs for email confirmation.
+5. Configure the web app's Supabase site URL and web redirect allowlist separately.
+6. Do not put a Supabase service-role key, database password, JWT signing secret, or any other server secret in this folder. Expo public variables are bundled into the app.
 
 ## Run in development
 
 ```bash
 npm install
+npx expo install --fix
 npx expo start
 ```
 
-Open the project with Expo Go on a compatible Android device, or use an Android emulator.
+Open the project with Expo Go on a compatible Android device, or use an Android emulator. For testing custom-scheme email confirmation, use a development build or an installed standalone build.
 
 ## Build an installable APK
 
@@ -32,6 +35,7 @@ From this directory:
 
 ```bash
 npm install
+npx expo install --fix
 npx eas-cli login
 npx eas-cli build --platform android --profile preview
 ```
@@ -41,6 +45,7 @@ The `preview` EAS profile is configured to produce an installable APK. The `prod
 ## Current functionality
 
 - Email/password sign-in and registration through the shared Supabase Auth project.
+- Email confirmation deep link back into the Android app.
 - Persistent mobile auth session using Expo SQLite's localStorage implementation.
 - Loads the signed-in user's opportunities from `GET /api/jobs` with the Supabase access token.
 - Refreshes the list and supports sign-out.
