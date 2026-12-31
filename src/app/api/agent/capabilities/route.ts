@@ -28,9 +28,12 @@ export async function GET(request: Request): Promise<Response> {
       video: {
         configured: videoConfigured,
         categories: videoConfigured ? ["video"] : [],
-        model: "fal-ai/ltx-2.3/text-to-video/fast",
+        models: ["fal-ai/ltx-2.3/text-to-video/fast", "fal-ai/ltx-2.3/image-to-video/fast"],
+        durations: [6, 8, 10, 12, 14, 16, 18, 20],
+        estimatedUsdPerSecond1080p: 0.06,
+        maxInputImageBytes: 3 * 1024 * 1024,
         note: videoConfigured
-          ? "Queued 6-second 1080p generation; final files are copied to private storage."
+          ? "Queued text-to-video and image-to-video generation; final files are copied to private storage."
           : "Requires FAL_KEY and private Supabase Storage configuration.",
       },
     },
