@@ -1,5 +1,6 @@
 import { authenticateRequest } from "@/lib/auth";
 import { listJobs } from "@/lib/jobs/repository";
+import { getCandidateProfile } from "@/lib/jobs/profile-repository";
 import {
   normalizeCandidateProfile,
   scoreJob,
@@ -20,17 +21,22 @@ export async function POST(request: Request): Promise<Response> {
   const user = await authenticateRequest(request);
   if (!user) return json({ error: "unauthorized", message: "ورود معتبر لازم است." }, 401);
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
+  let body: unknown = undefined;
+  const rawBody = await request.text();
+  if (rawBody.trim()) {
+    try {
+      body = JSON.parse(rawBody) as unknown;
+    } catch {
+      return json({ error: "invalid_json" }, 400);
+    }
   }
 
-  const profile = normalizeCandidateProfile(body);
-  if (!profile) return json({ error: "invalid_profile" }, 400);
-
   try {
+    const profile = body === undefined
+      ? await getCandidateProfile(user.id)
+      : normalizeCandidateProfile(body);
+    if (!profile) return json({ error: "invalid_profile" }, 400);
+
     const jobs = await listJobs(user.id, { limit: 100, offset: 0 });
     const recommendations = jobs
       .map((job) => ({ job, evaluation: scoreJob(job, profile) }))
