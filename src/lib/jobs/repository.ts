@@ -91,6 +91,7 @@ export interface JobListItem {
   budget_min: string | null;
   budget_max: string | null;
   published_at: Date | null;
+  deadline: Date | null;
   created_at: Date;
 }
 
@@ -121,7 +122,7 @@ export async function listJobs(
   const result = await dbQuery<JobListItem>(
     `SELECT j.id, j.source, j.external_id, j.title, j.description, j.url,
             j.category, j.status, j.currency, j.budget_min, j.budget_max,
-            j.published_at, j.created_at
+            j.published_at, j.deadline, j.created_at
        FROM jobs j
        INNER JOIN user_jobs uj ON uj.job_id = j.id
       WHERE ${filters.join(" AND ")}
