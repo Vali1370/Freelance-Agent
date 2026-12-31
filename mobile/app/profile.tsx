@@ -22,7 +22,7 @@ type Profile = {
 };
 
 function splitTerms(value: string): string[] {
-  return [...new Set(value.split(",").map((part) => part.trim()).filter(Boolean))].slice(0, 40);
+  return [...new Set(value.split(/[,،]/).map((part) => part.trim()).filter(Boolean))].slice(0, 40);
 }
 
 export default function ProfileScreen() {
