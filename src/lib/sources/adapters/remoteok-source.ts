@@ -12,7 +12,7 @@ function text(value: unknown): string {
 }
 
 export class RemoteOkSource implements JobSource {
-  name = "remoteok";
+  name = "Remote OK";
 
   async discover(): Promise<DiscoveredJob[]> {
     const body = await fetchPublicFeed(FEED_URL);
