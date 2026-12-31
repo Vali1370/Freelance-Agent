@@ -162,6 +162,9 @@ export default function HomeScreen() {
           <Pressable onPress={() => router.push("/profile")} style={styles.outline}>
             <Text style={styles.outlineText}>پروفایل</Text>
           </Pressable>
+          <Pressable onPress={() => router.push("/notifications")} style={styles.outline}>
+            <Text style={styles.outlineText}>اعلان‌ها</Text>
+          </Pressable>
           <Pressable onPress={() => router.push("/recommendations")} style={styles.outline}>
             <Text style={styles.outlineText}>ارزیابی</Text>
           </Pressable>
@@ -213,7 +216,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1, padding: 20, paddingTop: 24 },
   center: { flex: 1, justifyContent: "center", alignItems: "center", padding: 26, gap: 16 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  actions: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" },
   actions: { flexDirection: "row", alignItems: "center", gap: 8 },
   brand: { color: "#70d6b2", fontSize: 11, fontWeight: "900", letterSpacing: 2, textAlign: "right" },
   heading: { color: "#f4f7fb", fontSize: 27, fontWeight: "900", textAlign: "right", marginTop: 8 },
