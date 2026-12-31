@@ -14,7 +14,7 @@ function asText(value: unknown): string {
 }
 
 export class WeWorkRemotelySource implements JobSource {
-  name = "weworkremotely";
+  name = "We Work Remotely";
 
   async discover(): Promise<DiscoveredJob[]> {
     const xml = await fetchPublicFeed(FEED_URL);
