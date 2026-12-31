@@ -65,6 +65,7 @@ export default function LoginPage() {
         <p className="auth-footnote">
           ساخت حساب و تأیید ایمیل باید در پروژه Supabase فعال و تنظیم شود.
         </p>
+        <p className="auth-footnote">حساب نداری؟ <Link href="/register">ساخت حساب جدید</Link></p>
         <Link href="/">بازگشت به صفحه اصلی</Link>
       </section>
     </main>
