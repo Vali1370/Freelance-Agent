@@ -11,7 +11,7 @@ The app expects PostgreSQL 16 or newer.
 
    ```bash
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/001_create_jobs.sql
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_create_user_jobs.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/002_create_user_jobs.sql\n   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/003_create_candidate_profiles.sql
    ```
 
 The application does not run migrations automatically. Run them as a controlled
