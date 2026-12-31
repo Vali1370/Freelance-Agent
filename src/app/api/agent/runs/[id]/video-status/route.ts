@@ -54,6 +54,20 @@ export async function POST(
     }
 
     const provider = await getVideoGenerationStatus(run.provider_request_id);
+    if (provider.status === "FAILED" || provider.status === "CANCELLED") {
+      await dbQuery(
+        "UPDATE project_runs SET status = 'failed', provider_status = $3, provider_error = $4, updated_at = NOW() WHERE id = $1 AND user_id = $2 AND status = 'running'",
+        [id, user.id, provider.status, provider.status === "CANCELLED" ? "Provider cancelled generation" : "Provider generation failed"],
+      );
+      return json({
+        runId: id,
+        status: "failed",
+        providerStatus: provider.status,
+        message: provider.status === "CANCELLED"
+          ? "درخواست تولید ویدئو توسط سرویس لغو شد."
+          : "تولید ویدئو در سرویس ارائه‌دهنده ناموفق بود.",
+      }, 502);
+    }
     if (provider.status !== "COMPLETED") {
       await dbQuery(
         "UPDATE project_runs SET provider_status = $3, updated_at = NOW() WHERE id = $1 AND user_id = $2 AND status = 'running'",
