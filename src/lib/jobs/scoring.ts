@@ -24,7 +24,7 @@ export interface JobScore {
   cautions: string[];
 }
 
-const MAX_PROFILE_ITEMS = 40;
+const MAX_PROFILE_ITEMS = 40;\nconst ALLOWED_CATEGORIES = new Set([\n  "video", "image", "graphic", "programming", "translation", "writing", "other",\n]);
 
 function cleanTerms(values: unknown): string[] {
   if (!Array.isArray(values)) return [];
@@ -135,7 +135,7 @@ export function normalizeCandidateProfile(input: unknown): CandidateProfile | nu
   if (!input || typeof input !== "object" || Array.isArray(input)) return null;
   const value = input as Record<string, unknown>;
   const skills = cleanTerms(value.skills);
-  const preferredCategories = cleanTerms(value.preferredCategories);
+  const preferredCategories = cleanTerms(value.preferredCategories)\n    .filter((category) => ALLOWED_CATEGORIES.has(category));
   const minimumBudget = typeof value.minimumBudget === "number" && Number.isFinite(value.minimumBudget)
     ? clamp(value.minimumBudget, 0, 1_000_000_000)
     : undefined;
