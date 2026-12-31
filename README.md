@@ -95,6 +95,7 @@ Apply migration `006_create_project_run_artifacts.sql` after migration 005 (and 
 - `POST /api/agent/runs/:id/approve`: approve the plan only.
 - `POST /api/agent/runs/:id/execute`: explicitly start one supported execution after approval. It moves the run to human review when an artifact is produced.
 - `GET /api/agent/artifacts/:id`: read a text artifact or receive a short-lived signed URL for a private image artifact.
+- `GET /api/agent/capabilities`: show which execution categories have their server-side configuration present.
 
 The v1 planner selects a category-specific workflow and a preliminary hour range. The web page is available at `/agent`, and the native Android dashboard links to its planning screen. Both clients use the same authenticated API and shared PostgreSQL records. It does not claim that a task has been completed, does not calculate a monetary quote, and does not call external generation services. The first user-triggered execution adapters now support text drafts (writing, translation, programming notes) through the OpenAI Responses API and image/graphic generation through the OpenAI Images API. Text outputs are stored in PostgreSQL; generated images use a private Supabase Storage bucket and short-lived signed URLs. Video generation, automated test execution for generated code, full automated quality scoring, and native push notifications remain future work. Approval is recorded separately from execution. No client contact, proposal submission, contract acceptance, payment, or final delivery is automated.
 
