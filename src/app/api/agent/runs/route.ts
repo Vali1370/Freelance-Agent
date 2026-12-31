@@ -28,7 +28,18 @@ export async function GET(request: Request): Promise<Response> {
       `SELECT r.id, r.job_id, r.status, r.scope, r.plan,
               r.estimated_hours_min, r.estimated_hours_max,
               r.approved_at, r.created_at, r.updated_at,
-              j.title AS job_title, j.source AS job_source
+              j.title AS job_title, j.source AS job_source,
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                  'id', a.id,
+                  'artifact_type', a.artifact_type,
+                  'file_name', a.file_name,
+                  'mime_type', a.mime_type,
+                  'byte_size', a.byte_size
+                ) ORDER BY a.id)
+                  FROM project_run_artifacts a
+                 WHERE a.run_id = r.id AND a.user_id = r.user_id
+              ), '[]'::json) AS artifacts
          FROM project_runs r
          INNER JOIN jobs j ON j.id = r.job_id
         WHERE r.user_id = $1
