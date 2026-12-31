@@ -20,10 +20,12 @@ type Run = {
 };
 
 type ArtifactDetail = { content?: string; downloadUrl?: string; fileName: string };
+type Capabilities = { text: { configured: boolean }; image: { configured: boolean }; video: { configured: boolean } };
 
 export default function AgentScreen() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
+  const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [scope, setScope] = useState("");
   const [busy, setBusy] = useState(true);
   const [working, setWorking] = useState("");
@@ -50,14 +52,18 @@ export default function AgentScreen() {
     try {
       const { token } = await getAuth();
       const headers = { Authorization: `Bearer ${token}` };
-      const [jobResponse, runResponse] = await Promise.all([
+      const [jobResponse, runResponse, capabilityResponse] = await Promise.all([
         fetch(`${apiBase}/api/jobs?limit=100`, { headers, cache: "no-store" }),
         fetch(`${apiBase}/api/agent/runs`, { headers, cache: "no-store" }),
+        fetch(`${apiBase}/api/agent/capabilities`, { headers, cache: "no-store" }),
       ]);
-      const [jobBody, runBody] = await Promise.all([jobResponse.json(), runResponse.json()]);
-      if (!jobResponse.ok || !runResponse.ok) throw new Error(jobBody.message || runBody.message || "بارگذاری اطلاعات ناموفق بود.");
+      const [jobBody, runBody, capabilityBody] = await Promise.all([
+        jobResponse.json(), runResponse.json(), capabilityResponse.json(),
+      ]);
+      if (!jobResponse.ok || !runResponse.ok || !capabilityResponse.ok) throw new Error(jobBody.message || runBody.message || capabilityBody.message || "بارگذاری اطلاعات ناموفق بود.");
       setJobs(Array.isArray(jobBody.jobs) ? jobBody.jobs : []);
       setRuns(Array.isArray(runBody.runs) ? runBody.runs : []);
+      setCapabilities(capabilityBody.capabilities ?? null);
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "خطای نامشخص");
@@ -163,6 +169,12 @@ export default function AgentScreen() {
       />
       {busy && <ActivityIndicator color="#70d6b2" />}
       {!!message && <Text style={styles.message}>{message}</Text>}
+      <View style={styles.card}>
+        <Text style={styles.section}>وضعیت ابزارهای تولید</Text>
+        <Text style={styles.muted}>متن و کدنویسی: {capabilities?.text.configured ? "تنظیم شده" : "نیازمند کلید سرور"}</Text>
+        <Text style={styles.muted}>تصویر و گرافیک: {capabilities?.image.configured ? "تنظیم شده" : "نیازمند کلید و ذخیره‌سازی خصوصی"}</Text>
+        <Text style={styles.muted}>ویدئو: هنوز متصل نشده</Text>
+      </View>
       <Text style={styles.section}>فرصت‌های موجود</Text>
       {jobs.map((job) => (
         <View key={job.id} style={styles.card}>
