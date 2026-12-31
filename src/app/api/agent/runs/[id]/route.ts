@@ -19,7 +19,7 @@ export async function GET(
   if (!user) return json({ error: "unauthorized" }, 401);
 
   const { id } = await context.params;
-  if (!/^\d{1,18}$/.test(id) || BigInt(id) <= 0n) {
+  if (!/^\d{1,18}$/.test(id) || /^0+$/.test(id)) {
     return json({ error: "invalid_id" }, 400);
   }
 
