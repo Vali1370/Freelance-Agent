@@ -38,7 +38,7 @@ See [mobile/README.md](mobile/README.md). The Android app reads the same Supabas
 Candidate preferences are stored per authenticated user in PostgreSQL and shared by the web and Android clients through the same API. Apply migration `003_create_candidate_profiles.sql` after the existing jobs migrations.
 
 - `GET /api/profile`: read the signed-in user's saved profile.
-- `PUT /api/profile`: replace the signed-in user's profile. Example body:
+- `PUT /api/profile`: replace the signed-in user's profile. The web workspace and native Android profile screen both use this API. Example body:
 
 ```json
 {
@@ -53,7 +53,7 @@ The profile is scoped to the verified Supabase user ID; clients cannot choose an
 
 ## Opportunity evaluation (v1)
 
-`POST /api/jobs/evaluate` requires the same authenticated Supabase Bearer token as the jobs list. It evaluates only opportunities already associated with the signed-in user and sorts them by score. The endpoint uses the saved profile by default. A JSON profile may optionally be sent for a one-off evaluation without changing the saved profile. Example:
+`POST /api/jobs/evaluate` requires the same authenticated Supabase Bearer token as the jobs list. It evaluates only opportunities already associated with the signed-in user and sorts them by score. The web workspace includes a profile editor and an opportunity evaluation panel. Android includes native profile and recommendations screens. Both clients use the same authenticated API and PostgreSQL profile record. The endpoint uses the saved profile by default. A JSON profile may optionally be sent for a one-off evaluation without changing the saved profile. Example:
 
 ```json
 {
