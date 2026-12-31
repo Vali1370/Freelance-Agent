@@ -29,6 +29,7 @@ interface Run {
   estimated_hours_max: string;
   job_title: string;
   created_at: string;
+  artifacts?: { id: string; artifact_type: "text" | "image"; file_name: string; mime_type: string; byte_size: string }[];
 }
 
 export default function AgentPage() {
@@ -38,6 +39,7 @@ export default function AgentPage() {
   const [busy, setBusy] = useState(true);
   const [workingId, setWorkingId] = useState("");
   const [message, setMessage] = useState("");
+  const [artifactDetails, setArtifactDetails] = useState<Record<string, { content?: string; downloadUrl?: string; fileName: string }>>({});
 
   const getToken = useCallback(async () => {
     const { data, error } = await getSupabaseBrowserClient().auth.getSession();
@@ -116,6 +118,41 @@ export default function AgentPage() {
     }
   }
 
+  async function execute(id: string) {
+    setWorkingId(id);
+    setMessage("");
+    try {
+      const token = await getToken();
+      const response = await fetch(`/api/agent/runs/${id}/execute`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || body.error || "اجرای پروژه ناموفق بود.");
+      setMessage(body.message || "خروجی برای بازبینی آماده شد.");
+      await load();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "اجرای پروژه ناموفق بود.");
+    } finally {
+      setWorkingId("");
+    }
+  }
+
+  async function viewArtifact(id: string) {
+    try {
+      const token = await getToken();
+      const response = await fetch(`/api/agent/artifacts/${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || body.error || "دریافت فایل ناموفق بود.");
+      setArtifactDetails((current) => ({ ...current, [id]: body.artifact }));
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "دریافت فایل ناموفق بود.");
+    }
+  }
+
   return (
     <main>
       <header>
@@ -164,7 +201,7 @@ export default function AgentPage() {
           <article key={run.id} className="recommendation" style={{ marginTop: 14 }}>
             <div className="recommendation-top">
               <strong>{run.job_title}</strong>
-              <span className="score">{run.status === "approved" ? "تأیید شده" : "پیش‌نویس"}</span>
+              <span className="score">{run.status === "approved" ? "تأیید شده" : run.status === "review" ? "در انتظار بازبینی" : run.status === "running" ? "در حال اجرا" : run.status === "failed" ? "ناموفق" : "پیش‌نویس"}</span>
             </div>
             <p>تخمین اولیه: {run.estimated_hours_min} تا {run.estimated_hours_max} ساعت</p>
             <p>{run.plan?.estimateNote}</p>
@@ -179,6 +216,26 @@ export default function AgentPage() {
                 {workingId === run.id ? "در حال ثبت..." : "تأیید برنامه"}
               </button>
             )}
+            {run.status === "approved" && (
+              <button type="button" onClick={() => void execute(run.id)} disabled={!!workingId}>
+                {workingId === run.id ? "در حال تولید خروجی..." : "شروع اجرای اولیه"}
+              </button>
+            )}
+            {run.artifacts?.map((artifact) => (
+              <div key={artifact.id} style={{ marginTop: 10 }}>
+                <button type="button" onClick={() => void viewArtifact(artifact.id)}>
+                  مشاهده خروجی: {artifact.file_name}
+                </button>
+                {artifactDetails[artifact.id]?.content && (
+                  <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: 420, overflow: "auto", padding: 12, borderRadius: 10 }}>
+                    {artifactDetails[artifact.id].content}
+                  </pre>
+                )}
+                {artifactDetails[artifact.id]?.downloadUrl && (
+                  <p><a href={artifactDetails[artifact.id].downloadUrl} target="_blank" rel="noreferrer">باز کردن یا دریافت تصویر</a></p>
+                )}
+              </div>
+            ))}
           </article>
         ))}
         {!busy && runs.length === 0 && <p>هنوز برنامه‌ای ساخته نشده است.</p>}
