@@ -25,6 +25,7 @@ export default function RegisterScreen() {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
+        options: { emailRedirectTo: "freelanceagent://auth/callback" },
       });
       if (error) throw error;
       if (data.session) {
