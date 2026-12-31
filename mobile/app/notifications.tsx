@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "expo-router";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { supabase } from "@/lib/supabase";
 
 type AlertItem = {
@@ -87,7 +87,9 @@ export default function NotificationsScreen() {
               {item.reasons?.map((reason, index) => <Text key={index} style={styles.text}>• {reason}</Text>)}
               {item.cautions?.map((caution, index) => <Text key={index} style={styles.warning}>• {caution}</Text>)}
               <Text style={styles.date}>{new Date(item.created_at).toLocaleString()}</Text>
-              <Text style={styles.link}>{item.job_url}</Text>
+              <Pressable onPress={() => void Linking.openURL(item.job_url)}>
+                <Text style={styles.link}>مشاهده آگهی اصلی</Text>
+              </Pressable>
             </View>
           )}
         />
