@@ -4,7 +4,7 @@ A cross-platform assistant for discovering legitimate freelance opportunities, e
 
 ## Project status
 
-The initial Next.js dashboard, source-adapter contracts, normalization, PostgreSQL schema, server-side connection pool, and job persistence repository are in place. Android, authentication, scheduled discovery, AI-assisted production, and payment integrations remain planned phases. No live freelance source is connected yet.
+The initial Next.js dashboard, source-adapter contracts, normalization, PostgreSQL persistence, Supabase JWT verification, and an authenticated user-scoped jobs read endpoint are in place. Android, sign-in screens, scheduled discovery, AI-assisted production, and payment integrations remain planned phases. No live freelance source is connected yet.
 
 ## Planned architecture
 
@@ -12,31 +12,43 @@ The initial Next.js dashboard, source-adapter contracts, normalization, PostgreS
 - `mobile/`: installable Android app built with React Native / Expo.
 - `shared/`: shared types and validation used by web and mobile.
 - PostgreSQL: one source of truth for jobs, proposals, and workflow state.
+- Supabase Auth: shared identity provider for web and Android access tokens.
 
 ## Requirements
 
 - Node.js 20 or newer
 - npm
 - PostgreSQL 16 or newer
+- A Supabase project for authentication
 
 ## Run locally
 
 1. Copy `.env.example` to `.env.local`.
-2. Set `DATABASE_URL` to your PostgreSQL connection string.
-3. Apply the SQL migrations as described in [Database setup](db/README.md).
+2. Set `DATABASE_URL`, `DATABASE_SSL`, and `SUPABASE_URL`.
+3. Apply SQL migrations in numeric order as described in [Database setup](db/README.md).
 4. Install dependencies: `npm install`.
 5. Start the development server: `npm run dev`.
 6. Open `http://localhost:3000`.
 
-The database repository is server-only. It inserts discovered jobs and updates duplicate records by `(source, external_id)`, while preserving their workflow status.
+## Authenticated API
+
+`GET /api/jobs` requires a Supabase access token:
+
+```http
+Authorization: Bearer <access-token>
+```
+
+Optional query parameters: `limit` (1–100), `offset` (0 or greater), `status`, and `category`. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject using the Supabase project's JWKS endpoint. It does not accept unsigned or unverified user IDs from request parameters.
+
+The web sign-in UI and mobile sign-in flow are not implemented yet. Until then, this endpoint is intended for controlled integration testing only.
 
 ## Safety and platform rules
 
 - Only public APIs, feeds, or sources whose terms permit automated access may be connected.
 - Never bypass authentication, paywalls, CAPTCHAs, rate limits, or platform restrictions.
 - Human approval is required before sending proposals, accepting work, making payments, or final delivery.
-- Keep credentials and provider keys on the server; never put secrets in the Android app.
-- Configure authentication and authorization before exposing API routes publicly.
+- Keep database credentials and provider secrets on the server; never bundle them into the Android app.
+- Keep API routes behind authentication and authorization before public deployment.
 - Validate and allowlist outbound source hosts to reduce SSRF risk.
 
 ## Configuration
