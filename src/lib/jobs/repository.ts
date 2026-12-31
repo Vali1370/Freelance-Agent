@@ -18,12 +18,10 @@ function validAmount(value?: number): number | null {
     : null;
 }
 
-/**
- * Insert discovered jobs and refresh their descriptive fields on duplicates.
- * Existing workflow status is deliberately preserved on conflict.
- */
+/** Save a public opportunity and associate it with the authenticated user. */
 export async function saveDiscoveredJobs(
   jobs: DiscoveredJob[],
+  userId: string,
 ): Promise<SaveJobsResult> {
   const ids: number[] = [];
 
@@ -65,7 +63,16 @@ export async function saveDiscoveredJobs(
       ],
     );
 
-    if (result.rows[0]) ids.push(Number(result.rows[0].id));
+    const id = result.rows[0]?.id;
+    if (!id) continue;
+
+    await dbQuery(
+      `INSERT INTO user_jobs (user_id, job_id)
+       VALUES ($1, $2)
+       ON CONFLICT (user_id, job_id) DO NOTHING`,
+      [userId, id],
+    );
+    ids.push(Number(id));
   }
 
   return { processed: ids.length, ids };
@@ -87,33 +94,38 @@ export interface JobListItem {
   created_at: Date;
 }
 
-export async function listJobs(options?: {
-  limit?: number;
-  offset?: number;
-  status?: string;
-  category?: string;
-}): Promise<JobListItem[]> {
+export async function listJobs(
+  userId: string,
+  options?: {
+    limit?: number;
+    offset?: number;
+    status?: string;
+    category?: string;
+  },
+): Promise<JobListItem[]> {
   const limit = Math.min(Math.max(options?.limit ?? 25, 1), 100);
   const offset = Math.max(options?.offset ?? 0, 0);
-  const values: unknown[] = [];
-  const filters: string[] = [];
+  const values: unknown[] = [userId];
+  const filters = ["uj.user_id = $1"];
 
   if (options?.status) {
     values.push(options.status);
-    filters.push(`status = $${values.length}`);
+    filters.push(`j.status = $${values.length}`);
   }
   if (options?.category) {
     values.push(options.category);
-    filters.push(`category = $${values.length}`);
+    filters.push(`j.category = $${values.length}`);
   }
 
   values.push(limit, offset);
   const result = await dbQuery<JobListItem>(
-    `SELECT id, source, external_id, title, description, url, category,
-            status, currency, budget_min, budget_max, published_at, created_at
-       FROM jobs
-       ${filters.length ? `WHERE ${filters.join(" AND ")}` : ""}
-      ORDER BY created_at DESC
+    `SELECT j.id, j.source, j.external_id, j.title, j.description, j.url,
+            j.category, j.status, j.currency, j.budget_min, j.budget_max,
+            j.published_at, j.created_at
+       FROM jobs j
+       INNER JOIN user_jobs uj ON uj.job_id = j.id
+      WHERE ${filters.join(" AND ")}
+      ORDER BY uj.created_at DESC
       LIMIT $${values.length - 1} OFFSET $${values.length}`,
     values,
   );
