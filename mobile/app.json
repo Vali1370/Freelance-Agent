@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Freelance Agent",
+    "slug": "freelance-agent",
+    "scheme": "freelanceagent",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router",
+      [
+        "expo-sqlite",
+        {
+          "enableFTS": false
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.vali1370.freelanceagent",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0b1020"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
