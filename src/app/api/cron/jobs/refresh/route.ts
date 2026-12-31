@@ -46,6 +46,7 @@ export async function GET(request: Request): Promise<Response> {
       success: true,
       discovered: result.jobs.length,
       stored: saved.processed,
+      notifications: saved.notifications,
       sourcesCount: result.sourcesCount,
       failedSources: result.failedSources,
     });
