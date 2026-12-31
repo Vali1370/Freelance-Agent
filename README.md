@@ -33,6 +33,20 @@ See [mobile/README.md](mobile/README.md). The Android app reads the same Supabas
 
 `GET /api/jobs` requires a Supabase access token in the Authorization Bearer header. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject. Asymmetric signing keys are verified through the project's public JWKS endpoint; legacy HS256 projects can use the server-only `SUPABASE_JWT_SECRET` variable.
 
+## Opportunity evaluation (v1)
+
+`POST /api/jobs/evaluate` requires the same authenticated Supabase Bearer token as the jobs list. It evaluates only opportunities already associated with the signed-in user and sorts them by score. Send a JSON profile such as:
+
+```json
+{
+  "skills": ["video editing", "Persian", "motion graphics"],
+  "preferredCategories": ["video", "graphic"],
+  "minimumBudget": 100
+}
+```
+
+The deterministic score uses category fit (25%), skill overlap (35%), budget fit (15%), deadline (15%), and description clarity (10%). The response includes the score breakdown, matched skills, reasons, and cautions. Missing profile preferences receive neutral/limited scores rather than being treated as confirmed matches. Scores are prioritization aids, not predictions of hiring, earnings, or project success. The endpoint does not generate or send proposals.
+
 ## Safety and platform rules
 
 - Only public APIs, feeds, or sources whose terms permit automated access may be connected.
