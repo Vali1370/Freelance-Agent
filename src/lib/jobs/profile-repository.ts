@@ -81,5 +81,15 @@ export async function saveCandidateProfile(
   );
 
   const row = result.rows[0];
-  return row ? mapRow(row, row.updated_at) : null;
+  if (!row) return null;
+
+  // A newly created profile should also receive listings collected before signup.
+  await dbQuery(
+    `INSERT INTO user_jobs (user_id, job_id)
+     SELECT $1, id FROM jobs
+     ON CONFLICT (user_id, job_id) DO NOTHING`,
+    [userId],
+  );
+
+  return mapRow(row, row.updated_at);
 }
