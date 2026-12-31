@@ -10,7 +10,7 @@ describe("execution capability registry", () => {
     expect(canExecuteCategory("graphic")).toBe(true);
   });
 
-  it("does not claim video execution before a provider is connected", () => {
+  it("keeps queued video work outside the synchronous text/image executor", () => {
     expect(canExecuteCategory("video")).toBe(false);
     expect(canExecuteCategory("unknown")).toBe(false);
   });
