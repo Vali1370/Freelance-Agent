@@ -165,6 +165,9 @@ export default function HomeScreen() {
           <Pressable onPress={() => router.push("/notifications")} style={styles.outline}>
             <Text style={styles.outlineText}>اعلان‌ها</Text>
           </Pressable>
+          <Pressable onPress={() => router.push("/agent")} style={styles.outline}>
+            <Text style={styles.outlineText}>موتور اجرا</Text>
+          </Pressable>
           <Pressable onPress={() => router.push("/recommendations")} style={styles.outline}>
             <Text style={styles.outlineText}>ارزیابی</Text>
           </Pressable>
