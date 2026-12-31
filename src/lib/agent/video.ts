@@ -71,7 +71,7 @@ export async function submitVideoGeneration(input: {
   }
   let imageDataUrl: string | undefined;
   if (input.imageDataUrl !== undefined) {
-    const match = /^data:(image\\/(?:png|jpeg|webp|avif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(input.imageDataUrl);
+    const match = /^data:(image\/(?:png|jpeg|webp|avif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(input.imageDataUrl);
     if (!match) throw new VideoProviderError("invalid_output", "تصویر ورودی باید PNG، JPEG، WebP یا AVIF معتبر باشد.");
     const imageBytes = Buffer.from(match[2], "base64");
     if (imageBytes.byteLength === 0 || imageBytes.byteLength > MAX_INPUT_IMAGE_BYTES || imageBytes.toString("base64") !== match[2]) {
