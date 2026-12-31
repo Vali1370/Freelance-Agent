@@ -41,11 +41,12 @@ See [mobile/README.md](mobile/README.md). The Android app reads the same Supabas
 {
   "skills": ["video editing", "Persian", "motion graphics"],
   "preferredCategories": ["video", "graphic"],
-  "minimumBudget": 100
+  "minimumBudget": 100,
+  "preferredCurrency": "USD"
 }
 ```
 
-The deterministic score uses category fit (25%), skill overlap (35%), budget fit (15%), deadline (15%), and description clarity (10%). The response includes the score breakdown, matched skills, reasons, and cautions. Missing profile preferences receive neutral/limited scores rather than being treated as confirmed matches. Scores are prioritization aids, not predictions of hiring, earnings, or project success. The endpoint does not generate or send proposals.
+The deterministic score uses category fit (25%), skill overlap (35%), budget fit (15%), deadline (15%), and description clarity (10%). If `minimumBudget` is supplied, also provide `preferredCurrency` as a three-letter ISO 4217 code. Budget is compared only when the job currency matches; no exchange rate is guessed or applied. Missing or mismatched currencies receive a neutral budget score and an explicit caution. The response includes the score breakdown, matched skills, reasons, and cautions. Missing profile preferences receive neutral/limited scores rather than being treated as confirmed matches. Scores are prioritization aids, not predictions of hiring, earnings, or project success. The endpoint does not generate or send proposals. Run the scoring unit tests with `npm test`.
 
 ## Safety and platform rules
 
