@@ -36,7 +36,7 @@ interface Run {
   estimated_hours_max: string;
   job_title: string;
   created_at: string;
-  artifacts?: { id: string; artifact_type: "text" | "image"; file_name: string; mime_type: string; byte_size: string }[];
+  artifacts?: { id: string; artifact_type: "text" | "image" | "video"; file_name: string; mime_type: string; byte_size: string }[];
 }
 
 export default function AgentPage() {
