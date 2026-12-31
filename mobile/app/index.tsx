@@ -29,7 +29,7 @@ export default function HomeScreen() {
   const [session, setSession] = useState<Session | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);\n  const [refreshingSources, setRefreshingSources] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -105,6 +105,26 @@ export default function HomeScreen() {
     }, [session, loadJobs]),
   );
 
+  async function refreshSources() {
+    if (!session || !apiBase) return;
+    setRefreshing(true);
+    setMessage("");
+    try {
+      const response = await fetch(`${apiBase}/api/jobs/refresh`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.message || "جستجوی فرصت‌های تازه ناموفق بود.");
+      await loadJobs(true);
+      setMessage(`تعداد ${body.discovered} فرصت شناسایی شد؛ ${body.saved} مورد ثبت شد.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "به‌روزرسانی منابع ناموفق بود.");
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   async function signOut() {
     await supabase.auth.signOut();
     router.replace("/login");
@@ -153,6 +173,9 @@ export default function HomeScreen() {
         <Text style={styles.summaryNumber}>{jobs.length}</Text>
         <Text style={styles.summaryLabel}>فرصت ثبت‌شده برای حساب تو</Text>
       </View>
+      <Pressable style={styles.primary} onPress={refreshSources} disabled={refreshingSources || refreshing}>
+        <Text style={styles.primaryText}>{refreshingSources ? "در حال جستجوی منابع..." : "جستجوی فرصت‌های تازه"}</Text>
+      </Pressable>
 
       {!!message && <Text style={styles.error}>{message}</Text>}
       {busy && jobs.length === 0 ? (
