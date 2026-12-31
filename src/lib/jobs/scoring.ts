@@ -4,7 +4,6 @@ export interface CandidateProfile {
   skills: string[];
   preferredCategories: string[];
   minimumBudget?: number;
-  maximumHours?: number;
 }
 
 export interface JobScore {
@@ -130,14 +129,9 @@ export function normalizeCandidateProfile(input: unknown): CandidateProfile | nu
   const minimumBudget = typeof value.minimumBudget === "number" && Number.isFinite(value.minimumBudget)
     ? clamp(value.minimumBudget, 0, 1_000_000_000)
     : undefined;
-  const maximumHours = typeof value.maximumHours === "number" && Number.isFinite(value.maximumHours)
-    ? clamp(value.maximumHours, 1, 10_000)
-    : undefined;
-
   return {
     skills,
     preferredCategories,
     ...(minimumBudget === undefined ? {} : { minimumBudget }),
-    ...(maximumHours === undefined ? {} : { maximumHours }),
   };
 }
