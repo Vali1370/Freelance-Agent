@@ -3,7 +3,9 @@ import { dbQuery } from "@/lib/db";
 import {
   downloadAndStoreVideo,
   getVideoGenerationStatus,
+  VIDEO_MODELS,
   VideoProviderError,
+  type VideoModel,
 } from "@/lib/agent/video";
 
 export const runtime = "nodejs";
@@ -46,14 +48,15 @@ export async function POST(
     if (run.status === "review") {
       return json({ runId: id, status: "review", providerStatus: "COMPLETED", message: "ویدئو ذخیره شده و آماده بازبینی است." });
     }
-    if (run.status !== "running" || run.provider_model !== "fal-ai/ltx-2.3/text-to-video/fast" || !run.provider_request_id) {
+    if (run.status !== "running" || !VIDEO_MODELS.includes(run.provider_model as VideoModel) || !run.provider_request_id) {
       return json({ error: "video_run_not_active", status: run.status }, 409);
     }
     if (run.provider_status === "FINALIZING") {
       return json({ runId: id, status: "running", providerStatus: "FINALIZING", message: "ویدئو در حال ذخیره‌سازی خصوصی است." }, 202);
     }
 
-    const provider = await getVideoGenerationStatus(run.provider_request_id);
+    const model = run.provider_model as VideoModel;
+    const provider = await getVideoGenerationStatus(run.provider_request_id, model);
     if (provider.status === "FAILED" || provider.status === "CANCELLED") {
       await dbQuery(
         "UPDATE project_runs SET status = 'failed', provider_status = $3, provider_error = $4, updated_at = NOW() WHERE id = $1 AND user_id = $2 AND status = 'running'",
@@ -102,6 +105,7 @@ export async function POST(
         userId: user.id,
         runId: id,
         requestId: run.provider_request_id,
+        model,
       });
       const artifact = await dbQuery<{ id: string }>(
         `INSERT INTO project_run_artifacts (
