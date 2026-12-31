@@ -87,14 +87,16 @@ The deterministic score uses category fit (25%), skill overlap (35%), budget fit
 
 ## Project planning engine (v1)
 
-Apply migration `005_create_project_runs.sql` after migration 004. The authenticated API provides:
+Apply migration `006_create_project_run_artifacts.sql` after migration 005 (and migrations 001–005 in order). The authenticated API provides:
 
 - `POST /api/agent/runs`: create a planning-only run for a job already associated with the signed-in user. Optional `scope` text is limited to 2,000 characters.
 - `GET /api/agent/runs`: list only the signed-in user's runs.
 - `GET /api/agent/runs/:id`: view a run and its ordered steps.
-- `POST /api/agent/runs/:id/approve`: approve the plan only; it does not start execution.
+- `POST /api/agent/runs/:id/approve`: approve the plan only.
+- `POST /api/agent/runs/:id/execute`: explicitly start one supported execution after approval. It moves the run to human review when an artifact is produced.
+- `GET /api/agent/artifacts/:id`: read a text artifact or receive a short-lived signed URL for a private image artifact.
 
-The v1 planner selects a category-specific workflow and a preliminary hour range. The web page is available at `/agent`, and the native Android dashboard links to its planning screen. Both clients use the same authenticated API and shared PostgreSQL records. It does not claim that a task has been completed, does not calculate a monetary quote, and does not call external generation services. Actual execution integrations, file storage, quality checks against generated outputs, and native push notifications remain future work. Approval is recorded separately from execution. No client contact, proposal submission, contract acceptance, payment, or final delivery is automated.
+The v1 planner selects a category-specific workflow and a preliminary hour range. The web page is available at `/agent`, and the native Android dashboard links to its planning screen. Both clients use the same authenticated API and shared PostgreSQL records. It does not claim that a task has been completed, does not calculate a monetary quote, and does not call external generation services. The first user-triggered execution adapters now support text drafts (writing, translation, programming notes) through the OpenAI Responses API and image/graphic generation through the OpenAI Images API. Text outputs are stored in PostgreSQL; generated images use a private Supabase Storage bucket and short-lived signed URLs. Video generation, automated test execution for generated code, full automated quality scoring, and native push notifications remain future work. Approval is recorded separately from execution. No client contact, proposal submission, contract acceptance, payment, or final delivery is automated.
 
 ## Safety and platform rules
 
@@ -107,3 +109,5 @@ The v1 planner selects a category-specific workflow and a preliminary hour range
 ## License
 
 No license has been selected yet. Until one is added, normal copyright applies.
+
+Execution requires server-only `OPENAI_API_KEY`; image/graphic tasks also require a private Supabase Storage bucket and `SUPABASE_SERVICE_ROLE_KEY`. See [database setup](db/README.md). Never place these credentials in mobile or public environment variables. A run must be explicitly approved and explicitly started. Video is not yet supported by the execution adapter.
