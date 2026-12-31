@@ -28,6 +28,7 @@ export async function GET(request: Request): Promise<Response> {
       `SELECT r.id, r.job_id, r.status, r.scope, r.plan,
               r.estimated_hours_min, r.estimated_hours_max,
               r.approved_at, r.created_at, r.updated_at,
+              r.provider_status,
               j.title AS job_title, j.source AS job_source,
               COALESCE((
                 SELECT json_agg(json_build_object(
