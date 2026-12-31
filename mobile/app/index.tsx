@@ -136,9 +136,17 @@ export default function HomeScreen() {
           <Text style={styles.heading}>فرصت‌های من</Text>
           <Text style={styles.muted}>{session.user.email ?? "حساب کاربری"}</Text>
         </View>
-        <Pressable onPress={signOut} style={styles.outline}>
-          <Text style={styles.outlineText}>خروج</Text>
-        </Pressable>
+        <View style={styles.actions}>
+          <Pressable onPress={() => router.push("/profile")} style={styles.outline}>
+            <Text style={styles.outlineText}>پروفایل</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/recommendations")} style={styles.outline}>
+            <Text style={styles.outlineText}>ارزیابی</Text>
+          </Pressable>
+          <Pressable onPress={signOut} style={styles.outline}>
+            <Text style={styles.outlineText}>خروج</Text>
+          </Pressable>
+        </View>
       </View>
 
       <View style={styles.summary}>
@@ -179,7 +187,8 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, padding: 20, paddingTop: 24 },
   center: { flex: 1, justifyContent: "center", alignItems: "center", padding: 26, gap: 16 },
-  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },\n  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 6 },\n  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
   brand: { color: "#70d6b2", fontSize: 11, fontWeight: "900", letterSpacing: 2, textAlign: "right" },
   heading: { color: "#f4f7fb", fontSize: 27, fontWeight: "900", textAlign: "right", marginTop: 8 },
   hero: { color: "#f4f7fb", fontSize: 30, fontWeight: "900", textAlign: "center", lineHeight: 45 },
