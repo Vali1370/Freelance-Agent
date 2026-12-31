@@ -38,7 +38,7 @@ The initial Next.js dashboard, source-adapter contracts, normalization, PostgreS
 Authorization: Bearer <access-token>
 ```
 
-Optional query parameters: `limit` (1–100), `offset` (0 or greater), `status`, and `category`. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject using the Supabase project's JWKS endpoint. It does not accept unsigned or unverified user IDs from request parameters.
+Optional query parameters: `limit` (1–100), `offset` (0 or greater), `status`, and `category`. Results are scoped to the authenticated user through `user_jobs`. The API verifies JWT signature, issuer, audience, and subject. Asymmetric Supabase signing keys are verified through the project's public JWKS endpoint; legacy HS256 projects can use the server-only `SUPABASE_JWT_SECRET` variable.
 
 The web sign-in UI and mobile sign-in flow are not implemented yet. Until then, this endpoint is intended for controlled integration testing only.
 
