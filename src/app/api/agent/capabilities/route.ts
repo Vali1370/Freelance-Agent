@@ -10,9 +10,9 @@ export async function GET(request: Request): Promise<Response> {
   }
 
   const textConfigured = Boolean(process.env.OPENAI_API_KEY);
-  const imageConfigured = textConfigured
-    && Boolean(process.env.SUPABASE_URL)
-    && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const storageConfigured = Boolean(process.env.SUPABASE_URL) && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const imageConfigured = textConfigured && storageConfigured;
+  const videoConfigured = Boolean(process.env.FAL_KEY) && storageConfigured;
 
   return Response.json({
     capabilities: {
@@ -26,9 +26,12 @@ export async function GET(request: Request): Promise<Response> {
         storageBucket: process.env.SUPABASE_STORAGE_BUCKET || "freelance-artifacts",
       },
       video: {
-        configured: false,
-        categories: [],
-        note: "No video generation provider is connected yet.",
+        configured: videoConfigured,
+        categories: videoConfigured ? ["video"] : [],
+        model: "fal-ai/ltx-2.3/text-to-video/fast",
+        note: videoConfigured
+          ? "Queued 6-second 1080p generation; final files are copied to private storage."
+          : "Requires FAL_KEY and private Supabase Storage configuration.",
       },
     },
   }, {
