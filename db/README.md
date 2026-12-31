@@ -38,7 +38,7 @@ The execution API is opt-in and requires server-side configuration:
 
 - Set `OPENAI_API_KEY` only in the hosting provider's server environment.
 - Optionally set `OPENAI_TEXT_MODEL` and `OPENAI_IMAGE_MODEL`; defaults are documented in `.env.example`.
-- Create a **private** Supabase Storage bucket named `freelance-artifacts` (or set `SUPABASE_STORAGE_BUCKET` to another private bucket).
+- Create a **private** Supabase Storage bucket named `freelance-artifacts` (or set `SUPABASE_STORAGE_BUCKET` to another private bucket). Allow `image/png` and `video/mp4`, and set the bucket file-size limit to at least 100 MB for the current video adapter.
 - Set `SUPABASE_SERVICE_ROLE_KEY` only as a server secret. Never prefix it with `NEXT_PUBLIC_`, and never add it to the Android app.
 
 Text deliverables are stored in PostgreSQL. Image files are uploaded to the private bucket and served through short-lived signed URLs after the authenticated API verifies ownership. Do not make the bucket public.
