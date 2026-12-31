@@ -29,7 +29,8 @@ export default function HomeScreen() {
   const [session, setSession] = useState<Session | null>(null);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [busy, setBusy] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);\n  const [refreshingSources, setRefreshingSources] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshingSources, setRefreshingSources] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function HomeScreen() {
 
   async function refreshSources() {
     if (!session || !apiBase) return;
-    setRefreshing(true);
+    setRefreshingSources(true);
     setMessage("");
     try {
       const response = await fetch(`${apiBase}/api/jobs/refresh`, {
@@ -121,7 +122,7 @@ export default function HomeScreen() {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "به‌روزرسانی منابع ناموفق بود.");
     } finally {
-      setRefreshing(false);
+      setRefreshingSources(false);
     }
   }
 
@@ -138,7 +139,8 @@ export default function HomeScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.brand}>FREELANCE AGENT</Text>
-        <Text style={styles.hero}>فرصت‌های کاری،{ "\n" }هوشمندانه‌تر.</Text>
+        <Text style={styles.hero}>فرصت‌های کاری،{ "
+" }هوشمندانه‌تر.</Text>
         <Text style={styles.muted}>یک حساب مشترک برای موبایل و کامپیوتر</Text>
         <Pressable style={styles.primary} onPress={() => router.push("/login")}>
           <Text style={styles.primaryText}>ورود به حساب</Text>
@@ -211,7 +213,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, padding: 20, paddingTop: 24 },
   center: { flex: 1, justifyContent: "center", alignItems: "center", padding: 26, gap: 16 },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
-  actions: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" },\n  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  actions: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" },
+  actions: { flexDirection: "row", alignItems: "center", gap: 8 },
   brand: { color: "#70d6b2", fontSize: 11, fontWeight: "900", letterSpacing: 2, textAlign: "right" },
   heading: { color: "#f4f7fb", fontSize: 27, fontWeight: "900", textAlign: "right", marginTop: 8 },
   hero: { color: "#f4f7fb", fontSize: 30, fontWeight: "900", textAlign: "center", lineHeight: 45 },
