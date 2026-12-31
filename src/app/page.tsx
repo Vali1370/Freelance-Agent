@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const metrics = [
   { label: "فرصت‌های بررسی‌شده", value: "۰", note: "پس از اتصال منبع مجاز به‌روزرسانی می‌شود" },
   { label: "پیشنهادهای آماده", value: "۰", note: "ارسال فقط با تأیید تو" },
@@ -13,7 +15,7 @@ export default function HomePage() {
           <h1 style={{ marginTop: 16 }}>دستیار هوشمند فریلنسری</h1>
           <p>فرصت‌ها را پیدا کن، هوشمندانه ارزیابی کن و کارها را از یک داشبورد مدیریت کن.</p>
         </div>
-        <span className="pill">وب + اندروید · معماری مشترک</span>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}><span className="pill">وب + اندروید · معماری مشترک</span><Link className="button-link" href="/login">ورود به حساب</Link></div>
       </header>
       <section className="grid" aria-label="آمار پروژه">
         {metrics.map((item) => (
