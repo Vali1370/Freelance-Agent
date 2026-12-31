@@ -44,6 +44,9 @@ export default function AgentPage() {
   const [runs, setRuns] = useState<Run[]>([]);
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [scope, setScope] = useState("");
+  const [videoDuration, setVideoDuration] = useState<6 | 8 | 10 | 12 | 14 | 16 | 18 | 20>(6);
+  const [videoImageDataUrl, setVideoImageDataUrl] = useState("");
+  const [videoImageName, setVideoImageName] = useState("");
   const [busy, setBusy] = useState(true);
   const [workingId, setWorkingId] = useState("");
   const [message, setMessage] = useState("");
@@ -137,7 +140,8 @@ export default function AgentPage() {
       const token = await getToken();
       const response = await fetch(`/api/agent/runs/${id}/execute`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ duration: videoDuration, ...(videoImageDataUrl ? { imageDataUrl: videoImageDataUrl } : {}) }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || body.error || "اجرای پروژه ناموفق بود.");
@@ -202,6 +206,39 @@ export default function AgentPage() {
       <section className="card" style={{ marginTop: 20 }}>
         <h2>ساخت برنامه برای یک فرصت</h2>
         <p>اگر محدوده کار را می‌دانی، اینجا بنویس؛ در غیر این صورت خالی بگذار.</p>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
+          <label>
+            مدت ویدئو
+            <select value={videoDuration} onChange={(event) => setVideoDuration(Number(event.target.value) as typeof videoDuration)} style={{ marginInlineStart: 8 }}>
+              {[6, 8, 10, 12, 14, 16, 18, 20].map((seconds) => <option key={seconds} value={seconds}>{seconds} ثانیه</option>)}
+            </select>
+          </label>
+          <span>هزینه تخمینی 1080p: ${(videoDuration * 0.06).toFixed(2)} دلار</span>
+          <small>تخمین بر اساس نرخ فعلی مدل سریع؛ مبلغ نهایی ممکن است تغییر کند.</small>
+        </div>
+        <label style={{ display: "block", marginBottom: 12 }}>
+          تصویر شروع (اختیاری؛ برای تبدیل تصویر به ویدئو)
+          <input type="file" accept="image/png,image/jpeg,image/webp,image/avif" onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) { setVideoImageDataUrl(""); setVideoImageName(""); return; }
+            if (file.size > 3 * 1024 * 1024 || !["image/png", "image/jpeg", "image/webp", "image/avif"].includes(file.type)) {
+              setMessage("تصویر باید PNG، JPEG، WebP یا AVIF و حداکثر ۳ مگابایت باشد.");
+              event.target.value = "";
+              return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+              if (typeof reader.result === "string") {
+                setVideoImageDataUrl(reader.result);
+                setVideoImageName(file.name);
+                setMessage("");
+              }
+            };
+            reader.onerror = () => setMessage("خواندن تصویر ناموفق بود.");
+            reader.readAsDataURL(file);
+          }} />
+          {videoImageName && <small>تصویر انتخاب‌شده: {videoImageName}</small>}
+        </label>
         <textarea
           rows={3}
           maxLength={2000}
