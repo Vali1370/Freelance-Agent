@@ -100,8 +100,8 @@ export default function AgentPage() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || body.error || "ساخت برنامه ناموفق بود.");
-      setMessage("برنامه اولیه ساخته شد؛ هنوز هیچ کاری اجرا نشده است.");
       await load();
+      setMessage("برنامه اولیه ساخته شد؛ هنوز هیچ کاری اجرا نشده است.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "ساخت برنامه ناموفق بود.");
     } finally {
@@ -120,8 +120,8 @@ export default function AgentPage() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || body.error || "تأیید برنامه ناموفق بود.");
-      setMessage("برنامه تأیید شد؛ این کار هنوز اجرای خودکار را آغاز نمی‌کند.");
       await load();
+      setMessage("برنامه تأیید شد؛ این کار هنوز اجرای خودکار را آغاز نمی‌کند.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "تأیید برنامه ناموفق بود.");
     } finally {
@@ -140,8 +140,8 @@ export default function AgentPage() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || body.error || "اجرای پروژه ناموفق بود.");
-      setMessage(body.message || "خروجی برای بازبینی آماده شد.");
       await load();
+      setMessage(body.message || "خروجی برای بازبینی آماده شد.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "اجرای پروژه ناموفق بود.");
     } finally {
