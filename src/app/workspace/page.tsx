@@ -47,7 +47,6 @@ function terms(value: string): string[] {
 
 export default function WorkspacePage() {
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [profile, setProfile] = useState<Profile>(emptyProfile);
   const [skillsText, setSkillsText] = useState("");
   const [categoriesText, setCategoriesText] = useState("video, graphic");
   const [budgetText, setBudgetText] = useState("");
@@ -86,7 +85,6 @@ export default function WorkspacePage() {
         if (!active) return;
         const saved = (profileBody.profile ?? emptyProfile) as Profile;
         setJobs(jobsBody.jobs ?? []);
-        setProfile(saved);
         setSkillsText((saved.skills ?? []).join(", "));
         setCategoriesText((saved.preferredCategories ?? []).join(", "));
         setBudgetText(saved.minimumBudget === undefined ? "" : String(saved.minimumBudget));
@@ -130,7 +128,6 @@ export default function WorkspacePage() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "ذخیره پروفایل ناموفق بود.");
-      setProfile(body.profile);
       setMessage("پروفایل با موفقیت ذخیره شد؛ تنظیمات در اندروید هم در دسترس است.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "ذخیره پروفایل ناموفق بود.");
