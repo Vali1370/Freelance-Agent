@@ -31,16 +31,32 @@ Open the project with Expo Go on a compatible Android device, or use an Android 
 
 ## Build an installable APK
 
-From this directory:
+The repository is configured for an EAS cloud build, but each Expo account must link the project once before the first build. From this directory:
 
 ```bash
 npm install
 npx expo install --fix
 npx eas-cli login
+npx eas-cli project:init
+```
+
+When prompted, create a new EAS project or link the existing project owned by the intended Expo account. This command writes the account-specific `owner` and `extra.eas.projectId` into the app configuration. Review those values before continuing; do not copy another account's project ID.
+
+Then configure the three public runtime values in a local `.env` file using `.env.example` as the template:
+
+- `EXPO_PUBLIC_SUPABASE_URL`
+- `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `EXPO_PUBLIC_API_BASE_URL`
+
+Use the same Supabase project and deployed HTTPS API as the web app. Never commit `.env` or place server-only secrets in the mobile app.
+
+Build the installable APK:
+
+```bash
 npx eas-cli build --platform android --profile preview
 ```
 
-The `preview` EAS profile is configured to produce an installable APK. The `production` profile produces an Android App Bundle (AAB).
+The `preview` EAS profile is configured to produce an installable APK. The `production` profile produces an Android App Bundle (AAB). EAS cloud builds require an authenticated Expo account and a linked EAS project; GitHub CI currently verifies the Android bundle but does not produce an APK.
 
 ## Video creation controls
 
