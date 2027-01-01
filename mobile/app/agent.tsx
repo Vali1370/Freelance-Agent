@@ -3,7 +3,6 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Te
 import { router, useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { VideoView, useVideoPlayer } from "expo-video";
-import { VideoView, useVideoPlayer } from "expo-video";
 import { supabase } from "@/lib/supabase";
 
 const apiBase = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
@@ -333,16 +332,6 @@ function VideoArtifactPlayer({ uri }: { uri: string }) {
   );
 }
 
-
-function VideoArtifactPlayer({ uri }: { uri: string }) {
-  const player = useVideoPlayer(uri);
-  return (
-    <View style={styles.videoFrame}>
-      <VideoView player={player} style={styles.videoPlayer} nativeControls contentFit="contain" />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#0b1020" },
   content: { padding: 20, paddingTop: 28, gap: 12 },
@@ -371,8 +360,6 @@ const styles = StyleSheet.create({
   footer: { color: "#8290a8", fontSize: 11, textAlign: "center", lineHeight: 20, marginVertical: 12 },
   artifact: { backgroundColor: "#0b1020", borderRadius: 10, padding: 10, gap: 8 },
   artifactText: { color: "#d4dbea", textAlign: "right", lineHeight: 22 },
-  videoFrame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000", borderRadius: 10, overflow: "hidden" },
-  videoPlayer: { width: "100%", height: "100%" },
   videoFrame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000", borderRadius: 10, overflow: "hidden" },
   videoPlayer: { width: "100%", height: "100%" },
 });
