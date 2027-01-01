@@ -1,10 +1,15 @@
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
+import * as ImagePicker from "expo-image-picker";
 import { supabase } from "@/lib/supabase";
 
 const apiBase = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
+const VIDEO_DURATIONS = [6, 8, 10, 12, 14, 16, 18, 20] as const;
+const VIDEO_PRICE_PER_SECOND_USD = 0.06;
+const MAX_INPUT_IMAGE_BYTES = 3 * 1024 * 1024;
 
+type VideoDuration = typeof VIDEO_DURATIONS[number];
 type Job = { id: string; title: string; source: string; category: string };
 type Run = {
   id: string;
@@ -28,6 +33,9 @@ export default function AgentScreen() {
   const [runs, setRuns] = useState<Run[]>([]);
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [scope, setScope] = useState("");
+  const [videoDuration, setVideoDuration] = useState<VideoDuration>(6);
+  const [videoImageDataUrl, setVideoImageDataUrl] = useState("");
+  const [videoImageName, setVideoImageName] = useState("");
   const [busy, setBusy] = useState(true);
   const [working, setWorking] = useState("");
   const [message, setMessage] = useState("");
@@ -74,6 +82,34 @@ export default function AgentScreen() {
   }, [getAuth]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  async function chooseVideoImage() {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.85,
+        base64: true,
+      });
+      if (result.canceled || !result.assets[0]) return;
+      const asset = result.assets[0];
+      const mimeType = asset.mimeType?.toLowerCase();
+      if (!mimeType || !["image/png", "image/jpeg", "image/webp", "image/avif"].includes(mimeType)) {
+        throw new Error("فرمت تصویر باید PNG، JPEG، WebP یا AVIF باشد.");
+      }
+      if (!asset.base64) throw new Error("خواندن محتوای تصویر از گالری ناموفق بود.");
+      const estimatedBytes = Math.floor(asset.base64.length * 3 / 4);
+      const actualBytes = asset.fileSize ?? estimatedBytes;
+      if (actualBytes <= 0 || actualBytes > MAX_INPUT_IMAGE_BYTES || estimatedBytes > MAX_INPUT_IMAGE_BYTES + 2) {
+        throw new Error("حجم تصویر باید حداکثر ۳ مگابایت باشد.");
+      }
+      setVideoImageDataUrl(`data:${mimeType};base64,${asset.base64}`);
+      setVideoImageName(asset.fileName || "تصویر انتخاب‌شده");
+      setMessage("تصویر شروع ویدئو انتخاب شد.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "انتخاب تصویر ناموفق بود.");
+    }
+  }
 
   async function createPlan(jobId: string) {
     setWorking(jobId);
@@ -123,7 +159,11 @@ export default function AgentScreen() {
       const { token } = await getAuth();
       const response = await fetch(`${apiBase}/api/agent/runs/${id}/execute`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          duration: videoDuration,
+          ...(videoImageDataUrl ? { imageDataUrl: videoImageDataUrl } : {}),
+        }),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || body.error || "اجرای پروژه ناموفق بود.");
@@ -188,6 +228,31 @@ export default function AgentScreen() {
         placeholderTextColor="#8290a8"
         style={styles.input}
       />
+      <View style={styles.card}>
+        <Text style={styles.section}>تنظیمات تولید ویدئو</Text>
+        <Text style={styles.muted}>مدت خروجی را انتخاب کن (کیفیت 1080p).</Text>
+        <View style={styles.durationRow}>
+          {VIDEO_DURATIONS.map((seconds) => (
+            <Pressable key={seconds} onPress={() => setVideoDuration(seconds)} style={[styles.durationChip, videoDuration === seconds && styles.durationChipActive]}>
+              <Text style={[styles.durationText, videoDuration === seconds && styles.durationTextActive]}>{seconds} ثانیه</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.score}>هزینه تخمینی: ${(videoDuration * VIDEO_PRICE_PER_SECOND_USD).toFixed(2)} دلار</Text>
+        <Text style={styles.muted}>تخمین بر اساس نرخ ۰٫۰۶ دلار برای هر ثانیه است؛ مبلغ نهایی سرویس ممکن است تغییر کند.</Text>
+        <Pressable style={styles.secondaryAction} onPress={() => void chooseVideoImage()}>
+          <Text style={styles.secondaryActionText}>انتخاب تصویر شروع از گالری</Text>
+        </Pressable>
+        {!!videoImageName && (
+          <View style={styles.imageSelected}>
+            <Text style={styles.muted}>تصویر انتخاب‌شده: {videoImageName}</Text>
+            <Pressable onPress={() => { setVideoImageDataUrl(""); setVideoImageName(""); }}>
+              <Text style={styles.removeImage}>حذف تصویر</Text>
+            </Pressable>
+          </View>
+        )}
+        <Text style={styles.muted}>تصویر اختیاری؛ حداکثر ۳ مگابایت، PNG / JPEG / WebP / AVIF.</Text>
+      </View>
       {busy && <ActivityIndicator color="#70d6b2" />}
       {!!message && <Text style={styles.message}>{message}</Text>}
       <View style={styles.card}>
@@ -195,7 +260,6 @@ export default function AgentScreen() {
         <Text style={styles.muted}>متن و کدنویسی: {capabilities?.text.configured ? "تنظیم شده" : "نیازمند کلید سرور"}</Text>
         <Text style={styles.muted}>تصویر و گرافیک: {capabilities?.image.configured ? "تنظیم شده" : "نیازمند کلید و ذخیره‌سازی خصوصی"}</Text>
         <Text style={styles.muted}>ویدئو: {capabilities?.video.configured ? "سرویس صف‌دار آماده است" : "نیازمند کلید FAL و ذخیره‌سازی خصوصی"}</Text>
-        <Text style={styles.muted}>تولید ویدئوی آزمایشی: ۶ ثانیه با کیفیت 1080p؛ با شروع تولید، هزینه سرویس خارجی ایجاد می‌شود.</Text>
       </View>
       <Text style={styles.section}>فرصت‌های موجود</Text>
       {jobs.map((job) => (
@@ -266,6 +330,15 @@ const styles = StyleSheet.create({
   step: { color: "#d4dbea", textAlign: "right", lineHeight: 22 },
   action: { alignSelf: "flex-end", backgroundColor: "#70d6b2", paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10 },
   actionText: { color: "#092018", fontWeight: "900" },
+  secondaryAction: { alignSelf: "flex-end", backgroundColor: "#26344d", paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10 },
+  secondaryActionText: { color: "#d4dbea", fontWeight: "800" },
+  durationRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: 8 },
+  durationChip: { borderWidth: 1, borderColor: "#52617a", borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10 },
+  durationChipActive: { backgroundColor: "#70d6b2", borderColor: "#70d6b2" },
+  durationText: { color: "#d4dbea", fontWeight: "700" },
+  durationTextActive: { color: "#092018", fontWeight: "900" },
+  imageSelected: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  removeImage: { color: "#ff9d9d", fontWeight: "800" },
   footer: { color: "#8290a8", fontSize: 11, textAlign: "center", lineHeight: 20, marginVertical: 12 },
   artifact: { backgroundColor: "#0b1020", borderRadius: 10, padding: 10, gap: 8 },
   artifactText: { color: "#d4dbea", textAlign: "right", lineHeight: 22 },
