@@ -29,7 +29,7 @@ export async function GET(request: Request): Promise<Response> {
               r.estimated_hours_min, r.estimated_hours_max,
               r.approved_at, r.created_at, r.updated_at,
               r.provider_status,
-              j.title AS job_title, j.source AS job_source,
+              j.title AS job_title, j.source AS job_source, j.category AS category,
               COALESCE((
                 SELECT json_agg(json_build_object(
                   'id', a.id,
