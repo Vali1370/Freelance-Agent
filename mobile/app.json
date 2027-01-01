@@ -14,6 +14,13 @@
         {
           "enableFTS": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "برای انتخاب تصویر شروع ویدئو، به عکس‌های شما دسترسی نیاز داریم.",
+          "microphonePermission": false
+        }
       ]
     ],
     "android": {
