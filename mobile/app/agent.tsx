@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
+import { VideoView, useVideoPlayer } from "expo-video";
 import { supabase } from "@/lib/supabase";
 
 const apiBase = process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
@@ -26,7 +27,7 @@ type Run = {
   artifacts?: { id: string; artifact_type: "text" | "image" | "video"; file_name: string; mime_type: string }[];
 };
 
-type ArtifactDetail = { content?: string; downloadUrl?: string; fileName: string };
+type ArtifactDetail = { type?: string; content?: string; downloadUrl?: string; fileName: string; mimeType?: string };
 type Capabilities = { text: { configured: boolean }; image: { configured: boolean }; video: { configured: boolean } };
 
 export default function AgentScreen() {
@@ -208,7 +209,7 @@ export default function AgentScreen() {
       if (!response.ok) throw new Error(body.message || body.error || "دریافت فایل ناموفق بود.");
       const artifact = body.artifact as ArtifactDetail;
       setArtifactDetails((current) => ({ ...current, [id]: artifact }));
-      if (artifact.downloadUrl) await Linking.openURL(artifact.downloadUrl);
+      if (artifact.downloadUrl && artifact.type !== "video") await Linking.openURL(artifact.downloadUrl);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "دریافت فایل ناموفق بود.");
     }
@@ -305,6 +306,9 @@ export default function AgentScreen() {
               {!!artifactDetails[artifact.id]?.content && (
                 <Text selectable style={styles.artifactText}>{artifactDetails[artifact.id].content}</Text>
               )}
+              {artifactDetails[artifact.id]?.type === "video" && !!artifactDetails[artifact.id]?.downloadUrl && (
+                <VideoArtifactPlayer uri={artifactDetails[artifact.id].downloadUrl!} />
+              )}
             </View>
           ))}
         </View>
@@ -312,6 +316,16 @@ export default function AgentScreen() {
       {!busy && runs.length === 0 && <Text style={styles.muted}>هنوز برنامه‌ای ساخته نشده است.</Text>}
       <Text style={styles.footer}>تأیید فقط نقشه راه را ثبت می‌کند. ارسال پیشنهاد، پذیرش قرارداد، پرداخت یا تحویل خودکار انجام نمی‌شود.</Text>
     </ScrollView>
+  );
+}
+
+
+function VideoArtifactPlayer({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri);
+  return (
+    <View style={styles.videoFrame}>
+      <VideoView player={player} style={styles.videoPlayer} nativeControls contentFit="contain" />
+    </View>
   );
 }
 
@@ -343,4 +357,6 @@ const styles = StyleSheet.create({
   footer: { color: "#8290a8", fontSize: 11, textAlign: "center", lineHeight: 20, marginVertical: 12 },
   artifact: { backgroundColor: "#0b1020", borderRadius: 10, padding: 10, gap: 8 },
   artifactText: { color: "#d4dbea", textAlign: "right", lineHeight: 22 },
+  videoFrame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000", borderRadius: 10, overflow: "hidden" },
+  videoPlayer: { width: "100%", height: "100%" },
 });
