@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
   videoContainer: { gap: 8 },
   videoFrame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000", borderRadius: 10, overflow: "hidden" },
   videoPlayer: { width: "100%", height: "100%" },
-  videoOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#00000099" },
+  videoOverlay: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#00000099" },
   videoStatus: { color: "#f4f7fb", fontWeight: "700" },
   videoError: { backgroundColor: "#301c29", borderRadius: 10, padding: 10, gap: 8 },
   videoErrorText: { color: "#ffb8b8", textAlign: "right", lineHeight: 21 },
