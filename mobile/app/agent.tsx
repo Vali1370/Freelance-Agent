@@ -309,9 +309,6 @@ export default function AgentScreen() {
               {artifactDetails[artifact.id]?.type === "video" && !!artifactDetails[artifact.id]?.downloadUrl && (
                 <VideoArtifactPlayer uri={artifactDetails[artifact.id].downloadUrl!} />
               )}
-              {artifactDetails[artifact.id]?.type === "video" && !!artifactDetails[artifact.id]?.downloadUrl && (
-                <VideoArtifactPlayer uri={artifactDetails[artifact.id].downloadUrl!} />
-              )}
             </View>
           ))}
         </View>
