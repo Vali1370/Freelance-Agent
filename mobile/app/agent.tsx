@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
+import { useEvent } from "expo";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { supabase } from "@/lib/supabase";
 
@@ -322,9 +323,29 @@ export default function AgentScreen() {
 
 function VideoArtifactPlayer({ uri }: { uri: string }) {
   const player = useVideoPlayer(uri);
+  const { status, error } = useEvent(player, "statusChange", { status: player.status });
+
   return (
-    <View style={styles.videoFrame}>
-      <VideoView player={player} style={styles.videoPlayer} nativeControls contentFit="contain" />
+    <View style={styles.videoContainer}>
+      <View style={styles.videoFrame}>
+        <VideoView player={player} style={styles.videoPlayer} nativeControls contentFit="contain" />
+        {status === "loading" && (
+          <View style={styles.videoOverlay}>
+            <ActivityIndicator color="#70d6b2" />
+            <Text style={styles.videoStatus}>در حال بارگذاری ویدئو...</Text>
+          </View>
+        )}
+      </View>
+      {status === "error" && (
+        <View style={styles.videoError}>
+          <Text style={styles.videoErrorText}>
+            پخش ویدئو ناموفق بود{error?.message ? `: ${error.message}` : "؛ ممکن است لینک منقضی شده یا فرمت فایل پشتیبانی نشود."}
+          </Text>
+          <Pressable style={styles.secondaryAction} onPress={() => void Linking.openURL(uri)}>
+            <Text style={styles.secondaryActionText}>باز کردن با پخش‌کننده دیگر</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -357,6 +378,11 @@ const styles = StyleSheet.create({
   footer: { color: "#8290a8", fontSize: 11, textAlign: "center", lineHeight: 20, marginVertical: 12 },
   artifact: { backgroundColor: "#0b1020", borderRadius: 10, padding: 10, gap: 8 },
   artifactText: { color: "#d4dbea", textAlign: "right", lineHeight: 22 },
+  videoContainer: { gap: 8 },
   videoFrame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#000000", borderRadius: 10, overflow: "hidden" },
   videoPlayer: { width: "100%", height: "100%" },
+  videoOverlay: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "#00000099" },
+  videoStatus: { color: "#f4f7fb", fontWeight: "700" },
+  videoError: { backgroundColor: "#301c29", borderRadius: 10, padding: 10, gap: 8 },
+  videoErrorText: { color: "#ffb8b8", textAlign: "right", lineHeight: 21 },
 });
