@@ -42,6 +42,12 @@ npx eas-cli build --platform android --profile preview
 
 The `preview` EAS profile is configured to produce an installable APK. The `production` profile produces an Android App Bundle (AAB).
 
+## Video creation controls
+
+The native agent screen can select an optional starting image from the device gallery and choose a duration of 6, 8, 10, 12, 14, 16, 18, or 20 seconds. Supported image formats are PNG, JPEG, WebP, and AVIF, with a 3 MB limit. The selected image is sent as a data URL to the authenticated API; no public image URL or client-side service key is required.
+
+The displayed 1080p price is an estimate based on the configured model rate of USD 0.06 per second. Provider pricing can change, and the final provider charge may differ. Starting an approved video run can incur an external service charge.
+
 ## Current functionality
 
 - Email/password sign-in and registration through the shared Supabase Auth project.
@@ -49,5 +55,6 @@ The `preview` EAS profile is configured to produce an installable APK. The `prod
 - Persistent mobile auth session using Expo SQLite's localStorage implementation.
 - Loads the signed-in user's opportunities from `GET /api/jobs` with the Supabase access token.
 - Refreshes the list and supports sign-out.
+- Native gallery selection for image-to-video and duration selection for video generation.
 
 The app requires a configured Supabase project and a deployed, reachable web API. No APK has been built or device-tested yet.
