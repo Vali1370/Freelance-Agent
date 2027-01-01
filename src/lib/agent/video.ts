@@ -34,7 +34,7 @@ export function validateVideoOptions(input: {
     duration: duration as VideoDuration,
     imageDataUrl,
     model: imageDataUrl ? VIDEO_IMAGE_MODEL : VIDEO_TEXT_MODEL,
-    estimatedCostUsd: options.estimatedCostUsd,
+    estimatedCostUsd: Number((duration * VIDEO_PRICE_PER_SECOND_USD).toFixed(2)),
   };
 }
 
@@ -141,7 +141,7 @@ export async function submitVideoGeneration(input: {
     requestId: body.request_id,
     model,
     duration,
-    estimatedCostUsd: Number((duration * VIDEO_PRICE_PER_SECOND_USD).toFixed(2)),
+    estimatedCostUsd: options.estimatedCostUsd,
   };
 }
 
