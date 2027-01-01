@@ -14,6 +14,7 @@ type Job = { id: string; title: string; source: string; category: string };
 type Run = {
   id: string;
   job_title: string;
+  category: string;
   status: string;
   provider_status?: string | null;
   estimated_hours_min: string;
@@ -152,7 +153,7 @@ export default function AgentScreen() {
     }
   }
 
-  async function execute(id: string) {
+  async function execute(id: string, category: string) {
     setWorking(id);
     setMessage("");
     try {
@@ -160,10 +161,10 @@ export default function AgentScreen() {
       const response = await fetch(`${apiBase}/api/agent/runs/${id}/execute`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(category === "video" ? {
           duration: videoDuration,
           ...(videoImageDataUrl ? { imageDataUrl: videoImageDataUrl } : {}),
-        }),
+        } : {}),
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || body.error || "اجرای پروژه ناموفق بود.");
@@ -228,7 +229,7 @@ export default function AgentScreen() {
         placeholderTextColor="#8290a8"
         style={styles.input}
       />
-      <View style={styles.card}>
+      {(jobs.some((job) => job.category === "video") || runs.some((run) => run.category === "video")) && <View style={styles.card}>
         <Text style={styles.section}>تنظیمات تولید ویدئو</Text>
         <Text style={styles.muted}>مدت خروجی را انتخاب کن (کیفیت 1080p).</Text>
         <View style={styles.durationRow}>
@@ -252,7 +253,7 @@ export default function AgentScreen() {
           </View>
         )}
         <Text style={styles.muted}>تصویر اختیاری؛ حداکثر ۳ مگابایت، PNG / JPEG / WebP / AVIF.</Text>
-      </View>
+      </View>}
       {busy && <ActivityIndicator color="#70d6b2" />}
       {!!message && <Text style={styles.message}>{message}</Text>}
       <View style={styles.card}>
@@ -287,7 +288,7 @@ export default function AgentScreen() {
             </Pressable>
           )}
           {run.status === "approved" && (
-            <Pressable style={styles.action} disabled={!!working} onPress={() => void execute(run.id)}>
+            <Pressable style={styles.action} disabled={!!working} onPress={() => void execute(run.id, run.category)}>
               <Text style={styles.actionText}>{working === run.id ? "در حال ثبت..." : "شروع اجرای اولیه"}</Text>
             </Pressable>
           )}
